@@ -92,6 +92,9 @@
                 [activeSection]="activeSection()"
             />
 
+            <!-- Acerca de: los términos y condiciones de MPX Player (al final, como en las otras apps) -->
+            <app-settings-mpx-about-section [version]="version" />
+
             <footer class="action-bar" data-test-id="settings-action-bar">
                 @if (isDialog) {
                     <button
