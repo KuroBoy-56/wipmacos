@@ -798,6 +798,8 @@
             "SOURCE_TITLE": "Título de la fuente"
         },
         "ACCOUNT_INFO": {
+            "SERVER": "Servidor",
+            "LATEST": "Lo último agregado",
             "TITLE": "Información de la cuenta",
             "USER_INFO": "Información del usuario",
             "STATUS": "Estado",
