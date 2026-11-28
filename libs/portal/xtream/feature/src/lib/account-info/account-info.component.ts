@@ -8,9 +8,11 @@ import {
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { KidsFilterService, ParentalControlService } from '@iptvnator/services';
 import {
     XtreamAccountInfo,
     XtreamApiService,
@@ -24,6 +26,9 @@ import {
     resolveXtreamPortalStatus,
     type XtreamAccountInfoDialogData,
 } from '@iptvnator/shared/interfaces';
+import { NfCardComponent } from '../nf/nf-card.component';
+import { NfItem, nfLink } from '../nf/nf-item';
+import { latestAdded, serverName } from './account-latest';
 
 type AccountLoadState = 'loading' | 'ready' | 'error';
 
@@ -39,17 +44,11 @@ interface AccountDetailRow {
     value: string;
     mono?: boolean;
     tone?: 'accent' | 'positive' | 'warning';
-    translateValue?: boolean;
-}
-
-interface AccountPort {
-    labelKey: string;
-    value: string;
 }
 
 @Component({
     selector: 'app-account-info',
-    imports: [MatButtonModule, MatDialogModule, MatIconModule, TranslatePipe],
+    imports: [MatButtonModule, MatDialogModule, MatIconModule, NfCardComponent, RouterLink, TranslatePipe],
     templateUrl: './account-info.component.html',
     styleUrl: './account-info.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,14 +63,17 @@ export class AccountInfoComponent {
     private readonly http = inject(HttpClient);
     private readonly translate = inject(TranslateService);
     private readonly logger = createLogger('XtreamAccountInfo');
+    private readonly parental = inject(ParentalControlService);
+    private readonly kids = inject(KidsFilterService);
+    private readonly dialogRef = inject(MatDialogRef, { optional: true });
 
     readonly currentPlaylist = computed(
         () => this.data.playlist ?? this.xtreamStore.currentPlaylist()
     );
     readonly loadState = signal<AccountLoadState>('loading');
     readonly accountInfo = signal<XtreamAccountInfo | null>(null);
-    readonly skeletonStats = [1, 2, 3, 4];
-    readonly skeletonPanels = [1, 2];
+    readonly skeletonStats = [1, 2, 3];
+    readonly skeletonPanels = [1];
 
     readonly isActive = computed(
         () => resolveXtreamPortalStatus(this.accountInfo()) === 'active'
@@ -100,71 +102,14 @@ export class AccountInfoComponent {
         );
     });
 
-    readonly serverHost = computed(() => {
-        if (this.isTrial()) return '***************';
-        return this.accountInfo()?.server_info?.url || '-';
+    /** el servidor (DNS) de la línea: «restreamlatam.online»; en una demo no se muestra */
+    readonly serverTitle = computed(() => {
+        if (this.isTrial()) return '';
+        return serverName(this.accountInfo()?.server_info?.url) || serverName(this.currentPlaylist()?.serverUrl);
     });
 
-    readonly activeConnections = computed(() =>
-        this.parseNumber(this.accountInfo()?.user_info?.active_cons)
-    );
-    readonly maxConnections = computed(() =>
-        this.parseNumber(this.accountInfo()?.user_info?.max_connections)
-    );
-    
-    readonly connectionUsagePercent = computed(() => {
-        if (this.isTrial()) return 100;
-        const maxConnections = this.maxConnections();
-        if (maxConnections <= 0) return 0;
-        return Math.min(100, Math.round((this.activeConnections() / maxConnections) * 100));
-    });
-
-    readonly activeConnectionsLabel = computed(() => {
-        if (this.isTrial()) return '1/1';
-        return `${this.activeConnections()}/${Math.max(this.maxConnections(), 0)}`;
-    });
-
-    readonly formattedExpDate = computed(() => {
-        return this.formatUnixDate(this.accountInfo()?.user_info?.exp_date);
-    });
-    readonly formattedCreatedDate = computed(() => {
-        return this.formatUnixDate(this.accountInfo()?.user_info?.created_at);
-    });
-
-    readonly allowedFormats = computed(
-        () => this.accountInfo()?.user_info?.allowed_output_formats ?? []
-    );
-    
-    readonly ports = computed<AccountPort[]>(() => {
-        const serverInfo = this.accountInfo()?.server_info;
-        return [
-            {
-                labelKey: 'XTREAM.ACCOUNT_INFO.HTTP_PORT',
-                value: serverInfo?.port || '-',
-            },
-            {
-                labelKey: 'XTREAM.ACCOUNT_INFO.HTTPS_PORT',
-                value: serverInfo?.https_port || '-',
-            },
-            {
-                labelKey: 'XTREAM.ACCOUNT_INFO.RTMP_PORT',
-                value: serverInfo?.rtmp_port || '-',
-            },
-        ];
-    });
-    
+    // solo lo necesario (como las apps de TV): canales en vivo, películas y series
     readonly heroStats = computed<AccountStat[]>(() => [
-        // demo: no connections of the demo line
-        ...(this.isTrial()
-            ? []
-            : [
-                  {
-                      icon: 'bolt',
-                      labelKey: 'XTREAM.ACCOUNT_INFO.ACTIVE_CONNECTIONS',
-                      value: this.activeConnectionsLabel(),
-                      meter: this.connectionUsagePercent(),
-                  },
-              ]),
         {
             icon: 'live_tv',
             labelKey: 'MPX.NAV.LIVE_CHANNELS',
@@ -184,11 +129,10 @@ export class AccountInfoComponent {
             meter: null,
         },
     ]);
-    
+
+    // usuario y servidor; en una demo, solo lo que dice el panel (su fin con la hora exacta y su duración)
     readonly userDetails = computed<AccountDetailRow[]>(() => {
-        const isDemo = this.isTrial();
-        // demo: only what the panel says (its end with the exact time and its length), nothing of the demo line
-        if (isDemo) {
+        if (this.isTrial()) {
             const length = demoLength();
             const lengthKey = length ? demoLengthKey(length) : null;
             const lengthText = lengthKey ? this.translate.instant(lengthKey.key, lengthKey.params) : '';
@@ -198,65 +142,39 @@ export class AccountInfoComponent {
                 { labelKey: 'XTREAM.ACCOUNT_INFO.EXPIRES', value: demoEndText(undefined, locale) || '-', tone: 'warning' },
             ];
         }
-        const rows: AccountDetailRow[] = [
-            {
-                labelKey: 'XTREAM.ACCOUNT_INFO.STATUS',
-                value: this.accountInfo()?.user_info?.status || '-',
-                tone: this.isActive() ? 'positive' : undefined,
-            },
+        return [
             {
                 labelKey: 'XTREAM.ACCOUNT_INFO.USERNAME',
-                value: isDemo ? 'DEMO' : (this.accountInfo()?.user_info?.username || '-'),
+                value: this.accountInfo()?.user_info?.username || this.currentPlaylist()?.username || '-',
                 mono: true,
             },
-            {
-                labelKey: 'XTREAM.ACCOUNT_INFO.ACTIVE_CONNECTIONS',
-                value: this.activeConnectionsLabel(),
-                tone: 'accent',
-            }
+            { labelKey: 'XTREAM.ACCOUNT_INFO.SERVER', value: this.serverTitle() || '-', tone: 'accent' },
         ];
-
-        if (!isDemo) {
-            rows.push({
-                labelKey: 'XTREAM.ACCOUNT_INFO.CREATED',
-                value: this.formattedCreatedDate(),
-            });
-            rows.push({
-                labelKey: 'XTREAM.ACCOUNT_INFO.EXPIRES',
-                value: this.formattedExpDate(),
-            });
-        }
-
-        rows.push({
-            labelKey: 'XTREAM.ACCOUNT_INFO.TRIAL_ACCOUNT',
-            value: isDemo ? 'XTREAM.ACCOUNT_INFO.YES' : 'XTREAM.ACCOUNT_INFO.NO',
-            translateValue: true,
-            tone: isDemo ? 'warning' : undefined,
-        });
-
-        return rows;
     });
-    
-    readonly serverDetails = computed<AccountDetailRow[]>(() => [
-        {
-            labelKey: 'XTREAM.ACCOUNT_INFO.URL',
-            value: this.isTrial() ? '***************' : (this.accountInfo()?.server_info?.url || '-'),
-            mono: true,
-        },
-        {
-            labelKey: 'XTREAM.ACCOUNT_INFO.PROTOCOL',
-            value: this.accountInfo()?.server_info?.server_protocol || '-',
-        },
-        {
-            labelKey: 'XTREAM.ACCOUNT_INFO.TIMEZONE',
-            value: this.accountInfo()?.server_info?.timezone || '-',
-        },
-        {
-            labelKey: 'XTREAM.ACCOUNT_INFO.SERVER_TIME',
-            value: this.accountInfo()?.server_info?.time_now || '-',
-            mono: true,
-        },
-    ]);
+
+    /** Lo último agregado: películas y series del catálogo cargado (el de esta línea), las más nuevas primero */
+    readonly latest = computed<NfItem[]>(() => {
+        const store = this.xtreamStore;
+        const own = this.data.playlist;
+        if (own && own.id !== store.currentPlaylist()?.id) return [];
+        return latestAdded(
+            store.vodStreams() as unknown[],
+            store.vodCategories() as unknown[],
+            store.serialStreams() as unknown[],
+            store.serialCategories() as unknown[],
+            this.parental,
+            this.kids
+        );
+    });
+
+    latestLink(item: NfItem): string[] {
+        return nfLink(String(this.currentPlaylist()?.id ?? ''), item);
+    }
+
+    /** al abrir un título, el diálogo se cierra (la ficha queda a la vista) */
+    close(): void {
+        this.dialogRef?.close();
+    }
 
     constructor() {
         void this.reload();
@@ -304,33 +222,6 @@ export class AccountInfoComponent {
             this.accountInfo.set(null);
             this.loadState.set('error');
         }
-    }
-
-    private formatUnixDate(timestamp?: string): string {
-        const value = Number.parseInt(timestamp ?? '', 10);
-        if (!Number.isFinite(value) || value <= 0) {
-            return '-';
-        }
-        
-        const dateMs = value < 10000000000 ? value * 1000 : value;
-        
-        // Panama time, in the date format of the app language
-        const lang = this.translate.currentLang || this.translate.defaultLang || 'es';
-        return new Date(dateMs).toLocaleString(lang === 'es' ? 'es-PA' : lang, {
-            timeZone: 'America/Panama',
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hour12: true
-        });
-    }
-
-    private parseNumber(value?: string): number {
-        const parsed = Number.parseInt(value ?? '', 10);
-        return Number.isFinite(parsed) ? parsed : 0;
     }
 
     /**
