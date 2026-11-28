@@ -80,6 +80,7 @@ import { SettingsRemoteControlSectionComponent } from './settings-remote-control
 import { SettingsResetSectionComponent } from './settings-reset-section.component';
 import { SettingsSectionScrollDirective } from './settings-section-scroll.directive';
 import { SettingsTmdbSectionComponent } from './settings-tmdb-section.component';
+import { SettingsMpxAboutSectionComponent } from './settings-mpx-about-section.component';
 import { SettingsPlaylistResetFacade } from './settings-playlist-reset.facade';
 import {
     buildRemoveAllProgressLabel,
@@ -114,6 +115,7 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
         SettingsResetSectionComponent,
         SettingsSectionScrollDirective,
         SettingsTmdbSectionComponent,
+        SettingsMpxAboutSectionComponent,
     ],
     providers: [
         SettingsPlaylistResetFacade,

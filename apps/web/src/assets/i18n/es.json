@@ -1284,6 +1284,31 @@
         }
     },
     "MPX": {
+        "ABOUT": {
+            "ITEM": "Acerca de",
+            "DESC": "Términos y condiciones",
+            "TITLE": "Acerca de MPX Player",
+            "SUBTITLE": "Términos y condiciones de uso",
+            "INTRO": "Lea con atención estos términos antes de usar MPX Player. Al instalar o usar la aplicación, usted los acepta.",
+            "H1": "1. Qué es MPX Player",
+            "P1": "MPX Player es únicamente una aplicación para reproducir contenido multimedia (un reproductor de IPTV). No incluye, aloja, vende, distribuye ni proporciona listas de reproducción, canales, películas, series, eventos deportivos ni contenido de ningún tipo. La aplicación se instala sin contenido.",
+            "H2": "2. El contenido es de terceros",
+            "P2": "Todo lo que se reproduce en MPX Player proviene exclusivamente de servidores y servicios IPTV de terceros que el usuario contrata o configura por su cuenta, o que le asigna su distribuidor. MPX Player no tiene control sobre ese contenido, ni lo selecciona, produce, almacena, modifica, aprueba o verifica.",
+            "H3": "3. Distribuidores y proveedores",
+            "P3": "Los distribuidores y proveedores de servicios IPTV son terceros independientes; no son socios, agentes ni representantes de MPX Player. Cada uno es el único responsable del contenido que transmite, de contar con las licencias y autorizaciones necesarias y de cumplir la ley y las normas de cada plataforma y tienda de aplicaciones.",
+            "H4": "4. Exención de responsabilidad",
+            "P4": "MPX Player y sus desarrolladores no se hacen responsables del contenido transmitido por servidores de terceros, incluido el contenido sin licencia o que infrinja derechos de autor u otras normas, ni de su disponibilidad, calidad o legalidad. La aplicación se ofrece «tal cual», sin garantías de ningún tipo.",
+            "H5": "5. Uso responsable",
+            "P5": "El usuario se compromete a usar MPX Player solo con contenido que tenga derecho a ver y a cumplir las leyes de su país. MPX Player no promueve ni respalda el acceso a contenido sin autorización.",
+            "H6": "6. Denuncias y derechos de autor",
+            "P6": "Si considera que un contenido infringe sus derechos, la denuncia debe dirigirse directamente al proveedor o servidor que lo transmite, que es quien lo controla. MPX Player no aloja contenido y no puede retirar contenido de servidores de terceros.",
+            "H7": "7. Información de películas y series",
+            "P7": "Los títulos, sinopsis, repartos e imágenes pueden provenir de servicios públicos como TMDB. Este producto usa la API de TMDB, pero no está respaldado ni certificado por TMDB. Las marcas mencionadas pertenecen a sus respectivos dueños.",
+            "H8": "8. Aceptación",
+            "P8": "Al usar MPX Player, usted declara haber leído y aceptado estos términos. Si no está de acuerdo, no utilice la aplicación.",
+            "OPEN": "Ver términos",
+            "CLOSE": "Cerrar"
+        },
         "COMMON": {
             "CONTINUE": "Continuar",
             "SKIP": "Omitir",
