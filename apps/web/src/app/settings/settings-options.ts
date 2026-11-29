@@ -152,12 +152,6 @@ export function buildSettingsSectionNavItems({
             visible: true,
         },
         {
-            id: 'reset',
-            label: 'SETTINGS.NAV_RESET',
-            icon: 'delete_sweep',
-            visible: true,
-        },
-        {
             id: 'about',
             label: 'SETTINGS.NAV_ABOUT',
             icon: 'info',
