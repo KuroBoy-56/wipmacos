@@ -45,3 +45,12 @@ contacta el panel ni registra los equipos de CI**. El puerto de DevTools (9333) 
 - En Snap el control remoto necesita `network-bind`. Si no se usa, ese plug se puede quitar.
 - `vo=x11`/`hwdec=no` en MPV embebido de Linux: sin decodificación por hardware en esa vía (decisión heredada:
   más compatible, más CPU).
+
+## Snap rebuilt for Ubuntu security updates (29 Nov 2026)
+
+The Snap Store scan reported that revision r3 (amd64) was built with an outdated
+`libasound2-data` (Ubuntu USN for `alsa-lib`). Nothing is pinned in
+`snap/snapcraft.yaml` (`base: core24`, `stage-packages` such as `libasound2t64`
+come from the Ubuntu archive at build time), so a rebuild picks up the fixed
+packages. Version 1.9.1 was rebuilt with `[linux build]`; upload the new
+`mpx-player-snap` artifact to the store to replace r3.
