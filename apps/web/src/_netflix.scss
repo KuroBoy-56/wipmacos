@@ -1002,6 +1002,10 @@ body.macos-platform .nf-header {
 }
 
 // «En vivo ahora» (apps/web/src/app/sports/live-sports-row.component.*) en el lugar de las plataformas
+.nf-hero + app-live-sports-row .lv {
+    margin-top: calc(-9vw - 12px);
+}
+
 .nf-hero.none + app-live-sports-row .lv {
     margin-top: 0;
 }
