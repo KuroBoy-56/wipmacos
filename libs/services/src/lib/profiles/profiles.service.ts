@@ -8,6 +8,7 @@ import { parseProfiles, Profile, ProfileResult, ProfilesData } from './profiles.
 
 /** Si el panel no contesta en este tiempo se entra con el principal (la app nunca se queda esperando). */
 export const PROFILES_WAIT_MS = 6000;
+export const PROFILES_RECHECK_MS = 1500;
 
 function readLocal(key: string): string {
     try {
@@ -98,11 +99,14 @@ export class ProfilesService {
             // a tiempo: se usa ahora; tarde (o apagados la vez anterior): solo si siguen apagados, el resto al próximo inicio
             if (d && (!late || !d.enabled)) this.apply(d);
         });
-        this.checked = late
-            ? Promise.resolve()
-            : Promise.race([ask, new Promise<void>((r) => setTimeout(r, PROFILES_WAIT_MS))]).then(() => {
-                  late = true;
-              });
+        // apagados la vez anterior: igual se espera un momento (PROFILES_RECHECK_MS) por si el dueño los encendió; si el
+        // panel contesta a tiempo que están encendidos, se ven en esta misma apertura (antes recién en la siguiente y
+        // parecía que encenderlos no hacía nada: sin perfil tampoco salían Deporte favorito, Eventos ni la campanita)
+        const wait = late ? PROFILES_RECHECK_MS : PROFILES_WAIT_MS;
+        late = false;
+        this.checked = Promise.race([ask, new Promise<void>((r) => setTimeout(r, wait))]).then(() => {
+            late = true;
+        });
         return this.checked;
     }
 

@@ -148,9 +148,23 @@ export class AccountInfoComponent {
                 value: this.accountInfo()?.user_info?.username || this.currentPlaylist()?.username || '-',
                 mono: true,
             },
-            { labelKey: 'XTREAM.ACCOUNT_INFO.SERVER', value: this.serverTitle() || '-', tone: 'accent' },
+            // la fecha de inicio y la de caducidad de la línea (sin el servidor, como el web player)
+            { labelKey: 'XTREAM.ACCOUNT_INFO.CREATED', value: this.lineDate(this.accountInfo()?.user_info?.created_at) },
+            { labelKey: 'XTREAM.ACCOUNT_INFO.EXPIRES', value: this.lineDate(this.accountInfo()?.user_info?.exp_date), tone: 'accent' },
         ];
     });
+
+    /** fecha de la línea (segundos de Xtream) en el idioma de la app: «29 de noviembre de 2026»; sin dato, «-» */
+    private lineDate(v: string | number | null | undefined): string {
+        const sec = Number(v);
+        if (!Number.isFinite(sec) || sec <= 0) return '-';
+        const locale = this.translate.currentLang || this.translate.defaultLang || 'es';
+        try {
+            return new Date(sec * 1000).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+        } catch {
+            return new Date(sec * 1000).toLocaleDateString();
+        }
+    }
 
     /** Lo último agregado: películas y series del catálogo cargado (el de esta línea), las más nuevas primero */
     readonly latest = computed<NfItem[]>(() => {

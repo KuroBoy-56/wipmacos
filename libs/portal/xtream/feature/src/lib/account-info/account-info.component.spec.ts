@@ -36,6 +36,7 @@ describe('AccountInfoComponent', () => {
                     status: 'Active',
                     username: 'dialog-user',
                     exp_date: '1900000000',
+                    created_at: '1700000000',
                 },
                 server_info: {
                     server_protocol: 'http',
@@ -129,18 +130,19 @@ describe('AccountInfoComponent', () => {
         expect(component.heroStats().map((stat) => stat.value)).toEqual(['3', '2', '0']);
     });
 
-    it('shows only the user and the server name, nothing of the server internals', () => {
-        expect(component.userDetails().map((r) => [r.labelKey, r.value])).toEqual([
-            ['XTREAM.ACCOUNT_INFO.USERNAME', 'dialog-user'],
-            ['XTREAM.ACCOUNT_INFO.SERVER', 'dialog.example.test'],
+    it('shows the user, the start and the expiry date, never the server', () => {
+        const rows = component.userDetails();
+        expect(rows.map((r) => r.labelKey)).toEqual([
+            'XTREAM.ACCOUNT_INFO.USERNAME', 'XTREAM.ACCOUNT_INFO.CREATED', 'XTREAM.ACCOUNT_INFO.EXPIRES',
         ]);
+        expect(rows[1].value).toContain('2023');
+        expect(rows[2].value).toContain('2030');
         const html = (fixture.nativeElement as HTMLElement).innerHTML;
         for (const gone of ['America/El_Salvador', '2026-11-28 13:37:20', '2052', 'XTREAM.ACCOUNT_INFO.PORTS', 'XTREAM.ACCOUNT_INFO.PROTOCOL',
-            'XTREAM.ACCOUNT_INFO.ALLOWED_FORMATS', 'XTREAM.ACCOUNT_INFO.EXPIRES', 'XTREAM.ACCOUNT_INFO.ACTIVE_CONNECTIONS', 'm3u8']) {
+            'XTREAM.ACCOUNT_INFO.ALLOWED_FORMATS', 'XTREAM.ACCOUNT_INFO.ACTIVE_CONNECTIONS', 'XTREAM.ACCOUNT_INFO.SERVER', 'dialog.example.test', 'm3u8']) {
             expect(html).not.toContain(gone);
         }
         expect(html).toContain('dialog-user');
-        expect(html).toContain('dialog.example.test');
     });
 
     it('latest added: movies and series of this line mixed, newest first, with the parental filter', () => {

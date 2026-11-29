@@ -2,7 +2,7 @@ import { Injector, runInInjectionContext } from '@angular/core';
 import { setSessionDemo } from '@iptvnator/shared/interfaces';
 import { panelProfile, reportPanelProfileGone } from '../panel-sync/panel-profile';
 import { PanelSyncService } from '../panel-sync/panel-sync.service';
-import { PROFILES_WAIT_MS, ProfilesService, rememberLineMax } from './profiles.service';
+import { PROFILES_RECHECK_MS, PROFILES_WAIT_MS, ProfilesService, rememberLineMax } from './profiles.service';
 import { parseProfiles } from './profiles.types';
 
 const ON = {
@@ -91,14 +91,29 @@ describe('ProfilesService', () => {
         expect(demo.needed()).toBe(false);
     });
 
-    it('does not wait, nor switch mid-session, when profiles were off last time', async () => {
+    it('shows profiles in the same start when they were off last time and the owner turned them on', async () => {
         localStorage.setItem('pf_on|line1@dns.test:8080', '0');
         const s = service();
         await s.ensure();
+        // the panel answered within PROFILES_RECHECK_MS: profiles now, not only on the next start
+        expect(s.needed()).toBe(true);
+        expect(localStorage.getItem('pf_on|line1@dns.test:8080')).toBe('1');
+    });
+
+    it('waits at most PROFILES_RECHECK_MS when they were off last time, and never switches mid-session', async () => {
+        jest.useFakeTimers();
+        localStorage.setItem('pf_on|line1@dns.test:8080', '0');
+        const s = service();
+        let reply: (v: unknown) => void = () => undefined;
+        sync.profilesRequest = () => new Promise((r) => (reply = r));
+        const done = s.ensure();
+        jest.advanceTimersByTime(PROFILES_RECHECK_MS);
+        await done;
         expect(s.needed()).toBe(false);
+        reply(ON);
         await Promise.resolve();
         await Promise.resolve();
-        // the owner turned them on: they show up on the next start, not now
+        // late answer: it counts for the next start
         expect(s.needed()).toBe(false);
         expect(localStorage.getItem('pf_on|line1@dns.test:8080')).toBe('1');
     });
