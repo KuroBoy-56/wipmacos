@@ -10,9 +10,9 @@ interface Entering {
 }
 
 // al menos 5 s (como las TV): Inicio, «En vivo ahora» y Explorar se arman detrás; si el catálogo todavía carga, hasta
-// que termine (como mucho 15 s)
+// que termine, como Roku (como mucho 90 s; la primera vez baja películas, series y canales)
 const MIN_MS = 5_000;
-const MAX_MS = 15_000;
+export const PROFILE_MAX_MS = 90_000;
 /** lo que tarda el avatar en irse del centro al de la barra mientras el fondo se desvanece */
 export const PROFILE_EXIT_MS = 560;
 
@@ -25,8 +25,9 @@ function headerAvatar(): Pick<DOMRect, 'left' | 'top' | 'width' | 'height'> {
 
 /**
  * Al elegir un perfil (como Android y Netflix): su avatar va al centro con el circulito debajo mientras en segundo
- * plano se arma Inicio (catálogo y, en el perfil infantil, el filtro). Cuando el catálogo está listo y pasaron al menos
- * 5 s (o a los 15 s) el avatar va animado al de la barra de arriba mientras el fondo se desvanece, y se quita.
+ * plano se arma Inicio (catálogo y, en el perfil infantil, el filtro), con el porcentaje. Cuando el catálogo está listo y
+ * pasaron al menos 5 s (o a los 90 s) el avatar va animado al de la barra de arriba mientras el fondo se desvanece, y se
+ * quita.
  */
 @Injectable({ providedIn: 'root' })
 export class ProfileEnterService {
@@ -48,7 +49,39 @@ export class ProfileEnterService {
         const e: Entering = { name, avatar, from: el?.getBoundingClientRect() ?? null, at: Date.now() };
         this.leavingTo.set(null);
         this.entering.set(e);
-        setTimeout(() => this.leave(e), MAX_MS);
+        setTimeout(() => this.leave(e), PROFILE_MAX_MS);
+        this.startPct(e);
+    }
+
+    /**
+     * porcentaje de la carga: películas, series y canales son un tercio cada uno; el que se baja avanza solo con el
+     * tiempo sin llegar a su parte, nunca vuelve atrás y con todo listo es 100
+     */
+    readonly pct = signal(0);
+    private pctTimer: ReturnType<typeof setInterval> | null = null;
+    private startPct(e: Entering): void {
+        if (this.pctTimer) clearInterval(this.pctTimer);
+        this.pct.set(0);
+        let seen = -1;
+        let since = Date.now();
+        const tick = (): void => {
+            if (this.entering() !== e) {
+                if (this.pctTimer) clearInterval(this.pctTimer);
+                this.pctTimer = null;
+                return;
+            }
+            const st = this.store.contentLoadStateByType() as Record<string, string>;
+            const done = ['vod', 'series', 'live'].filter((k) => st[k] === 'ready' || st[k] === 'error').length;
+            if (done !== seen) {
+                seen = done;
+                since = Date.now();
+            }
+            const sec = (Date.now() - since) / 1000;
+            const target = this.ready() ? 100 : Math.min(99, Math.floor(((done + 0.9 * (1 - Math.exp(-sec / 12))) / 3) * 100));
+            if (target > this.pct()) this.pct.set(target);
+        };
+        tick();
+        this.pctTimer = setInterval(tick, 250);
     }
 
     /** todo listo: el avatar va a la barra y el contenido aparece debajo; al terminar se quita */
@@ -74,6 +107,7 @@ export class ProfileEnterService {
                 <div class="pe-below" [class.on]="moved() && !svc.leavingTo()">
                     <b>{{ e.name }}</b>
                     <span class="pe-spin" aria-hidden="true"></span>
+                    <span class="pe-pct">{{ svc.pct() }}%</span>
                 </div>
             </div>
         }
@@ -89,6 +123,7 @@ export class ProfileEnterService {
         .pe-below.on { opacity: 1; }
         .pe.out .pe-below { transition: opacity 0.18s; }
         .pe-below b { font-size: 22px; }
+        .pe-pct { margin-top: -8px; font-size: 15px; font-weight: 700; opacity: 0.7; font-variant-numeric: tabular-nums; }
         .pe-spin { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.15); border-top-color: var(--nf-red, #e50914); animation: peSpin 0.9s linear infinite; }
         @keyframes peSpin { to { transform: rotate(360deg); } }
         @media (prefers-reduced-motion: reduce) { .pe-av { transition: none; } .pe-spin { animation-duration: 2s; } }
