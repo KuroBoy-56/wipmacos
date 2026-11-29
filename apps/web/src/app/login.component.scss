@@ -172,8 +172,11 @@
     color: #b3b3b3;
     cursor: pointer;
     padding: 6px;
+    border-radius: 50%;
+    line-height: 0;
 
     &.on { color: #fff; }
+    &:hover, &:focus-visible { color: #fff; background: rgba(255, 255, 255, .12); outline: none; }
 }
 
 .nf-btn-block {

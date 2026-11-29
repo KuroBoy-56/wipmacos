@@ -146,7 +146,14 @@ app-profiles-page { display: block; }
     background: #262626; border: 2px solid #4a4a4a; border-radius: 10px; color: #fff; outline: none; &:focus { border-color: var(--pf-focus, #fff); }
 }
 .pf-link { background: none; border: 0; color: #b3b3b3; text-decoration: underline; cursor: pointer; font: inherit; font-size: 14px; padding: 10px 4px; &:hover, &:focus-visible { color: #fff; outline: none; } }
-.pf-field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; span { font-size: 13px; color: #b3b3b3; } }
+.pf-field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; > span:first-child { font-size: 13px; color: #b3b3b3; } }
+/* contraseña con el ojito a la derecha (como el inicio de sesión) */
+.pf-passbox { position: relative; display: block; .pf-input { padding-right: 46px; } }
+.pf-eye {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 50%;
+    background: none; color: #b3b3b3; cursor: pointer; line-height: 0; display: flex; align-items: center; justify-content: center;
+    &[aria-pressed="true"], &:hover, &:focus-visible { color: #fff; } &:hover, &:focus-visible { background: rgba(255, 255, 255, .12); outline: none; }
+}
 .pf-input {
     width: 100%; min-height: 46px; padding: 0 14px; box-sizing: border-box; background: #262626; border: 1px solid #4a4a4a; border-radius: 6px;
     color: #fff; font: inherit; font-size: 16px; outline: none; &:focus { border-color: var(--pf-focus, #fff); }
