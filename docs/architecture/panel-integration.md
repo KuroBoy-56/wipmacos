@@ -916,7 +916,7 @@ short names ("TyC Sport" = "TyC Sports"). So "ESPN 2" finds "MX: ESPN 2 HD" and 
 or "ESPN 3"; the last try matches glued names ("La Liga Hypermotion"). A bare
 name is its first channel ("ESPN" finds "ESPN 1", "DAZN" finds "DAZN 1"). Since
 the panel of 26 Nov the agenda's names come without the country ("ESPN 2
-Honduras" → `{n: "ESPN 2", c: "Honduras"}`).
+Honduras" → `{n: "ESPN 2", c: "Honduras"}`). Lists usually hold one channel per country with the same name («ESPN 2 MX», «HN: ESPN 2»…): `findBroadcastChannel` (`sports-matcher.ts`) takes the one of the broadcast country `c`, by its name or its folder (`pickByCountry`, `sports-country.ts`, same table as Roku, Android, the TV apps and the web player); before, the shortest name won and a football match could open another country's feed showing something else.
 
 **Usual channels (`tvh`).** An event without `tv` may carry `tvh: [{n, c}]`: where
 its home team's matches (else its league's) were broadcast in the last 60 days,

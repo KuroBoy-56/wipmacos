@@ -3,7 +3,7 @@ import { Store } from '@ngrx/store';
 import { firstValueFrom } from 'rxjs';
 import { selectAllPlaylistsMeta } from '@iptvnator/m3u-state';
 import {
-    findChannelByName,
+    findBroadcastChannel,
     findSportsChannel,
     normalizeSportsText,
     PanelSportsAgenda,
@@ -101,7 +101,7 @@ export class SportsDataService {
             // without the agenda's channels, the usual ones of its home team / league (last resort)
             const usual = !ev.tv?.length;
             const tv: SportsTvOption[] = ((usual ? ev.tvh : ev.tv) ?? []).map((t) => {
-                const st = findChannelByName(t.n, streams);
+                const st = findBroadcastChannel(t, streams, categories);
                 return { n: t.n, c: t.c ?? '', ch: st ? target(st) : null, ...(usual ? { usual: true } : {}) };
             });
             const byTeams = findSportsChannel(ev, streams, categories, rules);

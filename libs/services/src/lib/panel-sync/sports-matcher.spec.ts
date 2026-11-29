@@ -1,6 +1,7 @@
 import {
     channelKey,
     DEFAULT_SPORTS_MATCH_RULES,
+    findBroadcastChannel,
     findChannelByName,
     channelSimilarity,
     findSportsChannel,
@@ -182,5 +183,23 @@ describe('broadcast channel search', () => {
         expect(findSportsChannelForEvent({ ...ev, tv: [{ n: 'Sky Sports', c: 'Reino Unido' }, { n: 'ESPN 2', c: 'México' }] }, streams, categories, rules)?.streamId).toBe('2');
         expect(findSportsChannelForEvent({ ...ev, tv: [{ n: 'Sky Sports', c: '' }] }, streams, categories, rules)?.streamId).toBe('6');
         expect(findSportsChannelForEvent(ev, streams, categories, rules)?.streamId).toBe('6');
+    });
+});
+
+describe('findBroadcastChannel (broadcast country)', () => {
+    const streams = [
+        { stream_id: 1, name: 'ESPN 2 MX', category_id: 1 },
+        { stream_id: 2, name: 'HN: ESPN 2', category_id: 1 },
+        { stream_id: 3, name: 'ESPN 2', category_id: 3 },
+    ];
+    const categories = [
+        { category_id: 1, category_name: 'Deportes' },
+        { category_id: 3, category_name: 'ARGENTINA' },
+    ];
+    it('prefers the channel of the country the panel sends, by name or folder', () => {
+        expect(findBroadcastChannel({ n: 'ESPN 2', c: 'Honduras' }, streams, categories)?.stream_id).toBe(2);
+        expect(findBroadcastChannel({ n: 'ESPN 2', c: 'Argentina' }, streams, categories)?.stream_id).toBe(3);
+        expect(findBroadcastChannel({ n: 'ESPN 2', c: 'México' }, streams, categories)?.stream_id).toBe(1);
+        expect(findBroadcastChannel({ n: 'ESPN 2' }, streams, categories)?.stream_id).toBe(findChannelByName('ESPN 2', streams)?.stream_id);
     });
 });

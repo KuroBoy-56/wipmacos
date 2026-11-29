@@ -5,6 +5,7 @@ import {
     SportsLiveStream,
     SportsMatchRules,
 } from './panel-sports.types';
+import { pickByCountry } from './sports-country';
 
 /** Used when the panel response has no rules (same values the panel sends). */
 export const DEFAULT_SPORTS_MATCH_RULES: SportsMatchRules = {
@@ -309,6 +310,19 @@ export function channelSimilarity(a: string, b: string): number {
     return 1 - prev[b.length] / mx;
 }
 
+/** The client's channel for a broadcast entry ({n, c}): by name, then the one of its country among the same name. */
+export function findBroadcastChannel(
+    tv: { n: string; c?: string },
+    streams: readonly SportsLiveStream[],
+    categories: readonly SportsLiveCategory[] = []
+): SportsLiveStream | null {
+    const st = findChannelByName(tv.n, streams);
+    if (!st || !tv.c) return st;
+    const idx = sportsIndex(streams);
+    const same = (idx.byCompact.get(channelKey(String(st.name ?? '')).join('')) ?? []).map((i) => idx.items[i].st);
+    return pickByCountry(st, same, tv.c, categories);
+}
+
 /** First broadcast channel of the match the client has, else the team / event-name match. */
 export function findSportsChannelForEvent(
     event: PanelSportsEvent,
@@ -317,14 +331,14 @@ export function findSportsChannelForEvent(
     panelRules?: Partial<SportsMatchRules> | null
 ): SportsChannelMatch | null {
     for (const t of event.tv ?? []) {
-        const st = findChannelByName(t.n, streams);
+        const st = findBroadcastChannel(t, streams, categories);
         if (st) return toMatch(st);
     }
     const byTeams = findSportsChannel(event, streams, categories, panelRules);
     if (byTeams && !byTeams.partial) return byTeams;
     // where its home team / league is usually broadcast, before the event folder
     for (const t of event.tv?.length ? [] : event.tvh ?? []) {
-        const st = findChannelByName(t.n, streams);
+        const st = findBroadcastChannel(t, streams, categories);
         if (st) return toMatch(st, true);
     }
     return byTeams;
