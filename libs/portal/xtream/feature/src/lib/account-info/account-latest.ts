@@ -2,7 +2,7 @@ import type { KidsFilterService, ParentalControlService } from '@iptvnator/servi
 import { NfItem, toNfItems } from '../nf/nf-item';
 
 /** cuántos títulos muestra «Lo último agregado» de Información de la cuenta */
-export const ACCOUNT_LATEST_MAX = 12;
+export const ACCOUNT_LATEST_MAX = 25;
 
 interface Category {
     id: string;
