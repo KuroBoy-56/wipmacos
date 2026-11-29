@@ -30,6 +30,7 @@ import { MockModule, MockProvider } from 'ng-mocks';
 import {
     DatabaseService,
     DataService,
+    MatchAlertsService,
     PlaylistBackupService,
     PlaylistsService,
 } from '@iptvnator/services';
@@ -59,6 +60,7 @@ import { SettingsService } from '../services/settings.service';
 import { SettingsSectionScrollDirective } from './settings-section-scroll.directive';
 import { XtreamStore } from '@iptvnator/portal/xtream/data-access';
 import { LiveSportsService } from '../sports/live-sports.service';
+import { SportsDataService } from '../sports/sports-data.service';
 
 const DEFAULT_DASHBOARD_RAILS = {
     hero: true,
@@ -233,9 +235,18 @@ describe('SettingsComponent', () => {
                     provide: NgxIndexedDBService,
                     useValue: {},
                 },
-                // «Control parental» (categorías de la línea) y «Deporte preferido» (fila en vivo de Inicio)
+                // «Control parental» (categorías de la línea) y «Deporte preferido» (fila en vivo de Inicio): al crearse
+                // la sección pide la nube (pullPrefs) y la agenda (loadAgenda), y los equipos favoritos (MatchAlertsService)
                 MockProvider(XtreamStore),
-                MockProvider(LiveSportsService, { enabled: signal(false), pref: signal(''), ensure: jest.fn() }),
+                MockProvider(LiveSportsService, {
+                    enabled: signal(false),
+                    pref: signal(''),
+                    leagues: signal([]),
+                    ensure: jest.fn().mockResolvedValue(undefined),
+                    pullPrefs: jest.fn().mockResolvedValue(undefined),
+                }),
+                MockProvider(SportsDataService, { loadAgenda: jest.fn().mockResolvedValue(null) }),
+                MockProvider(MatchAlertsService, { teams: signal([]), fixtures: jest.fn().mockResolvedValue(null) }),
                 MockProvider(PlaylistsService, {
                     getAllData: jest.fn().mockReturnValue(of([])),
                     removeAll: jest.fn(),
@@ -675,15 +686,16 @@ describe('SettingsComponent', () => {
         });
     });
 
-    it('disables the global wipe action when there are no playlists', () => {
+    it('has no global wipe button (the panel line is the only source) and nothing to wipe without playlists', () => {
         setPlaylists([]);
 
+        // MPX Player no muestra «Restablecer» / «Eliminar todo»: la única lista es la del panel
         const deleteButton = (
             fixture.nativeElement as HTMLElement
-        ).querySelector('.danger-zone__button') as HTMLButtonElement | null;
+        ).querySelector('.danger-zone__button');
 
         expect(component.canRemoveAllPlaylists()).toBe(false);
-        expect(deleteButton?.disabled).toBe(true);
+        expect(deleteButton).toBeNull();
     });
 
     it('opens the dedicated delete-all dialog with the current playlist type summary', () => {
@@ -852,6 +864,8 @@ describe('SettingsComponent', () => {
 
         browserComponent.removeAll();
         await browserFixture.whenStable();
+        // el facade espera el borrado (firstValueFrom) después del cuadro de la interfaz: termina un turno más tarde
+        await new Promise((resolve) => setTimeout(resolve, 0));
 
         expect(playlistsService.removeAll).toHaveBeenCalled();
         expect(databaseService.deleteAllPlaylists).not.toHaveBeenCalled();

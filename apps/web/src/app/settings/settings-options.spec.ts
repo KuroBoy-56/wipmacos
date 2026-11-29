@@ -23,59 +23,52 @@ describe('buildSettingsSectionNavItems', () => {
         'apps/web/src/app/settings'
     );
 
-    function collectSectionTemplateIds(): Set<string> {
-        const ids = new Set<string>();
+    /**
+     * Root `id` of each section component by its tag (`app-settings-<x>-section`). The template is the
+     * `.component.html` file or, for the MPX sections, the inline `template:` of the `.component.ts`.
+     * Match the FIRST `id="…"` on the <section> root only — descendant elements (form controls,
+     * anchors) also use id= attributes and would pollute the set.
+     */
+    function sectionIdsByTag(): Map<string, string> {
+        const idsByComponent = new Map<string, string>();
         for (const fileName of readdirSync(settingsDir)) {
-            if (!/^settings-.+-section\.component\.html$/.test(fileName)) {
+            const componentMatch =
+                /^settings-(.+)-section\.component\.(html|ts)$/.exec(fileName);
+            if (!componentMatch) {
                 continue;
             }
-            const html = readFileSync(
-                resolve(settingsDir, fileName),
-                'utf-8'
-            );
-            // Match the FIRST `id="…"` on the <section> root only —
-            // descendant elements (form controls, anchors) also use id=
-            // attributes and would pollute the set.
-            const rootMatch = /<section[^>]*\sid="([^"]+)"/i.exec(html);
+            const tag = `app-settings-${componentMatch[1]}-section`;
+            if (idsByComponent.has(tag)) {
+                continue;
+            }
+            const source = readFileSync(resolve(settingsDir, fileName), 'utf-8');
+            const rootMatch = /<section[^>]*\sid="([^"]+)"/i.exec(source);
             if (rootMatch) {
-                ids.add(rootMatch[1]);
+                idsByComponent.set(tag, rootMatch[1]);
             }
         }
-        return ids;
+        return idsByComponent;
     }
 
+    /**
+     * Section ids in the order the settings page renders them (only the sections that are really in
+     * `settings.component.html`: an old section file nobody renders is not a scroll target).
+     */
     function collectSettingsComponentSectionOrder(): string[] {
         const html = readFileSync(
             resolve(settingsDir, 'settings.component.html'),
             'utf-8'
         );
-        const idsByComponent = new Map<string, string>();
-
-        for (const fileName of readdirSync(settingsDir)) {
-            const componentMatch =
-                /^settings-(.+)-section\.component\.html$/.exec(fileName);
-            if (!componentMatch) {
-                continue;
-            }
-            const sectionHtml = readFileSync(
-                resolve(settingsDir, fileName),
-                'utf-8'
-            );
-            const rootMatch = /<section[^>]*\sid="([^"]+)"/i.exec(
-                sectionHtml
-            );
-            if (rootMatch) {
-                idsByComponent.set(
-                    `app-settings-${componentMatch[1]}-section`,
-                    rootMatch[1]
-                );
-            }
-        }
+        const idsByComponent = sectionIdsByTag();
 
         return Array.from(
             html.matchAll(/<app-settings-[a-z-]+-section\b/g),
             (match) => idsByComponent.get(match[0].slice(1))
         ).filter((id): id is string => Boolean(id));
+    }
+
+    function collectSectionTemplateIds(): Set<string> {
+        return new Set(collectSettingsComponentSectionOrder());
     }
 
     it('exposes feature-specific items only when their runtime capabilities are supported', () => {
@@ -128,7 +121,6 @@ describe('buildSettingsSectionNavItems', () => {
             'dashboard',
             'remote-control',
             'tmdb',
-            'reset',
             'about',
         ];
 
