@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angu
 import { MatIcon } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { AlertableEvent, alertTooLate, eventTitle, MatchAlertsService } from '@iptvnator/services';
+import { AlertableEvent, alertTooLate, eventStart, eventTitle, MatchAlertsService } from '@iptvnator/services';
 
 const HOLD_MS = 600;
 
@@ -93,7 +93,7 @@ export class MatchAlertDirective {
 
     protected down(ev: PointerEvent): void {
         // sin perfiles no hay avisos (todo lo nuevo de Deportes va con los perfiles)
-        if (ev.button !== 0 || !this.alerts.on()) return;
+        if (ev.button !== 0 || !this.canAsk()) return;
         this.held = false;
         this.start = { x: ev.clientX, y: ev.clientY };
         this.cancel();
@@ -114,10 +114,20 @@ export class MatchAlertDirective {
     }
 
     protected context(ev: MouseEvent): void {
-        if (!this.alerts.on()) return;
+        if (!this.canAsk()) return;
         ev.preventDefault();
         this.cancel();
         this.open();
+    }
+
+    /**
+     * Solo un partido que todavía no empezó ofrece el aviso: uno en vivo (o terminado) ya no tiene nada que recordar,
+     * salvo quitar un aviso que quedó marcado.
+     */
+    canAsk(now = Date.now()): boolean {
+        if (!this.alerts.on()) return false;
+        const e = this.appMatchAlert();
+        return this.alerts.isMarked(String(e.id)) || eventStart(e) > now;
     }
 
     private open(): void {
