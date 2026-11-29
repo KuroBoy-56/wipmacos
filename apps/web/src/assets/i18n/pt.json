@@ -1348,6 +1348,7 @@
             "USERNAME": "Usuário",
             "PASSWORD": "Senha",
             "SHOW_PASSWORD": "Mostrar senha",
+            "HIDE_PASSWORD": "Ocultar senha",
             "CHECKING_DEVICE": "Verificando o dispositivo…",
             "CHECK_ACTIVATION": "Verificar ativação",
             "NOT_ACTIVATED": "Este aparelho ainda não está ativado. Passe o código abaixo ao seu distribuidor.",
