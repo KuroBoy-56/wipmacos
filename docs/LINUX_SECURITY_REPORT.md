@@ -54,3 +54,10 @@ The Snap Store scan reported that revision r3 (amd64) was built with an outdated
 come from the Ubuntu archive at build time), so a rebuild picks up the fixed
 packages. Version 1.9.1 was rebuilt with `[linux build]`; upload the new
 `mpx-player-snap` artifact to the store to replace r3.
+
+## Snap rebuilt again for USN-9462-1 (3 Dec 2026)
+
+The Snap Store scan reported that revision r4 (amd64) ships an outdated `libasound2-data`
+(USN-9462-1). As before, nothing is pinned in `snap/snapcraft.yaml`: the 1.9.5 build pulls the
+fixed package from the Ubuntu archive. Upload the new `.snap` from the `linux-v1.9.5` release to
+the Snap Store (CI never uploads it).
