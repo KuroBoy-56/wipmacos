@@ -1,3 +1,4 @@
+import { normalizeTitle, titleYearsCompatible } from '@iptvnator/shared/interfaces';
 import { NfItem } from './nf-item';
 
 /** Keyword groups, same tables as the web player (includes/core.php). */
@@ -232,6 +233,62 @@ export function nfTagItems(
 ): NfItem[] {
     const ids = nfCategoryIds(categories, tag);
     return items.filter((i) => ids.has(i.categoryId));
+}
+
+const yearOfItem = (i: NfItem): number | null => (i.year ? Number(i.year) : null);
+const baseTitle = new WeakMap<NfItem, string>();
+function nfBaseTitle(item: NfItem): string {
+    let t = baseTitle.get(item);
+    if (t === undefined) {
+        t = normalizeTitle(item.title);
+        baseTitle.set(item, t);
+    }
+    return t;
+}
+
+/**
+ * Items of a genre, by title (as the web player's wp_filter): in a genre category (category_id / category_ids),
+ * or its `genre` field has a keyword, or another title with the same normalized name (year-compatible) is in a genre
+ * category, or («anime») the name says anime. Pass the whole catalog of the type: the same-name rule needs it.
+ */
+export function nfGenreItems(
+    items: NfItem[],
+    categories: NfNamedCategory[],
+    tag: NfTag
+): NfItem[] {
+    const ids = nfCategoryIds(categories, tag);
+    const inCategory = (i: NfItem) =>
+        ids.has(i.categoryId) || !!i.categoryIds?.some((c) => ids.has(c));
+    const years = new Map<string, (number | null)[]>();
+    for (const i of items) {
+        if (!inCategory(i)) continue;
+        const key = nfBaseTitle(i);
+        const list = years.get(key);
+        if (list) list.push(yearOfItem(i));
+        else years.set(key, [yearOfItem(i)]);
+    }
+    return items.filter((i) => {
+        if (inCategory(i)) return true;
+        if (i.genre && nfMatches(i.genre, tag)) return true;
+        if (tag.key === 'anime' && nfTitleNorm(i).includes('anime')) return true;
+        const same = years.get(nfBaseTitle(i));
+        return !!same?.some((y) => titleYearsCompatible(y, yearOfItem(i)));
+    });
+}
+
+/** Genres with a category or, in some title's `genre` field, a keyword. */
+export function nfAvailableGenres(
+    tags: NfTag[],
+    categories: NfNamedCategory[],
+    items: NfItem[]
+): NfTag[] {
+    const genres = new Set<string>();
+    for (const i of items) if (i.genre) genres.add(i.genre);
+    return tags.filter(
+        (tag) =>
+            categories.some((c) => nfMatches(c.name, tag)) ||
+            [...genres].some((g) => nfMatches(g, tag))
+    );
 }
 
 /** Tags that have at least one category in the catalog. */
