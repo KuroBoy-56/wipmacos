@@ -17,6 +17,14 @@ export interface NfItem {
     year?: string;
     /** Género del servidor IPTV ('' si no lo manda): lo usa el filtro del perfil infantil. */
     genre?: string;
+    /** Otras categorías del título (`category_ids`), si el servidor las manda. */
+    categoryIds?: string[];
+}
+
+function categoryIdsOf(value: unknown): { categoryIds?: string[] } {
+    const list = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [];
+    const ids = list.map(text).filter(Boolean);
+    return ids.length ? { categoryIds: ids } : {};
 }
 
 function tmdbId(value: unknown): string {
@@ -78,6 +86,7 @@ export function toNfItem(
         tmdb: tmdbId(raw['tmdb'] ?? raw['tmdb_id']),
         year: yearOf(raw),
         genre: text(raw['genre']),
+        ...categoryIdsOf(raw['category_ids']),
     };
 }
 

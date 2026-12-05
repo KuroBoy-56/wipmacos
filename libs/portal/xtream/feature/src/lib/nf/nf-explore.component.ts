@@ -16,7 +16,7 @@ import { filter as rxFilter } from 'rxjs';
 import { NfCardComponent } from './nf-card.component';
 import { injectNfCatalog } from './nf-catalog';
 import { PanelBrandingService } from '@iptvnator/services';
-import { NF_GENRES, NF_PLATFORMS, NfTag, nfAvailable, nfNorm, nfTagItems, nfTitleNorm } from './nf-filters';
+import { NF_GENRES, NF_PLATFORMS, NfTag, nfAvailable, nfAvailableGenres, nfGenreItems, nfNorm, nfTagItems, nfTitleNorm } from './nf-filters';
 import { NfItem, nfLink, newestFirst, topRated } from './nf-item';
 import { NfNearEndDirective } from './nf-near-end.directive';
 import { NfTitleSearchComponent } from './nf-title-search.component';
@@ -99,9 +99,21 @@ export class NfExploreComponent {
             ...(type !== 'movie' ? this.catalog.seriesCategories() : []),
         ];
     });
+    private readonly typeItems = computed<NfItem[]>(() => {
+        const type = this.type();
+        return [
+            ...(type !== 'series' ? this.catalog.movies() : []),
+            ...(type !== 'movie' ? this.catalog.series() : []),
+        ];
+    });
+    /** Género por título (no por carpeta): se calcula sobre todo el tipo, antes de la plataforma, y se memoriza. */
+    private readonly genreItems = computed<NfItem[]>(() => {
+        const tag = this.genreTag();
+        return tag ? nfGenreItems(this.typeItems(), this.typeCategories(), tag) : this.typeItems();
+    });
     /** Los géneros que tienen alguna carpeta en el tipo elegido (y el elegido, aunque no tenga). */
     protected readonly genres = computed(() => {
-        const list = nfAvailable(NF_GENRES, this.typeCategories());
+        const list = nfAvailableGenres(NF_GENRES, this.typeCategories(), this.typeItems());
         const g = this.genreTag();
         return g && !list.includes(g) ? [...list, g] : list;
     });
@@ -139,17 +151,12 @@ export class NfExploreComponent {
 
     /** Tipo, categoría / plataforma / género y orden; el filtro por título va aparte (no reordena al teclear). */
     private readonly sorted = computed<NfItem[]>(() => {
-        const type = this.type();
-        let items: NfItem[] = [
-            ...(type !== 'series' ? this.catalog.movies() : []),
-            ...(type !== 'movie' ? this.catalog.series() : []),
-        ];
         const category = this.category();
+        let items = category ? this.typeItems() : this.genreItems();
         if (category) items = items.filter((i) => i.categoryId === category.id);
         else {
-            for (const tag of [this.platformTag(), this.genreTag()]) {
-                if (tag) items = nfTagItems(items, this.typeCategories(), tag);
-            }
+            const platform = this.platformTag();
+            if (platform) items = nfTagItems(items, this.typeCategories(), platform);
         }
         switch (this.sort()) {
             case 'rating':

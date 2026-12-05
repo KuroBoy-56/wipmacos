@@ -3,6 +3,7 @@ import {
     NF_PLATFORMS,
     nfAvailable,
     nfFindTag,
+    nfGenreItems,
     nfTagItems,
 } from './nf-filters';
 import { NfItem, nfLink, newestFirst, toNfItem, topRated } from './nf-item';
@@ -107,5 +108,38 @@ describe('Netflix catalog helpers', () => {
         ];
         expect(newestFirst(list).map((i) => i.id)).toEqual([3, 2, 1]);
         expect(topRated(list).map((i) => i.id)).toEqual([1, 2, 3]);
+    });
+
+    describe('genre by title', () => {
+        const cats = [
+            { id: '1', name: 'NETFLIX' },
+            { id: '2', name: 'ACCIÓN' },
+            { id: '3', name: 'Drama' },
+        ];
+        const accion = nfFindTag('accion');
+        const netflix = nfFindTag('netflix');
+        if (!accion || !netflix) throw new Error('missing tag');
+        const ids = (items: NfItem[]) =>
+            nfTagItems(nfGenreItems(items, cats, accion), cats, netflix).map((i) => i.id);
+
+        it('Netflix + Acción: category_ids, genre field and same title in the genre folder', () => {
+            const items = [
+                item(1, '1', { categoryIds: ['2'] }),
+                item(2, '1', { genre: 'Action, Thriller' }),
+                item(3, '1', { title: 'Heat (1995)', year: '1995' }),
+                item(4, '2', { title: 'Heat', year: '1995' }),
+                item(5, '1', { title: 'Heat', year: '2010' }),
+                item(6, '1', { genre: 'Drama' }),
+                item(7, '1', { title: 'Naruto Anime Special' }),
+            ];
+            expect(ids(items)).toEqual([1, 2, 3]);
+            const anime = nfFindTag('anime');
+            if (!anime) throw new Error('missing tag');
+            expect(nfGenreItems(items, cats, anime).map((i) => i.id)).toEqual([7]);
+        });
+
+        it('without genre the platform filter is unchanged', () => {
+            expect(nfTagItems([item(1, '1'), item(2, '2')], cats, netflix).map((i) => i.id)).toEqual([1]);
+        });
     });
 });
