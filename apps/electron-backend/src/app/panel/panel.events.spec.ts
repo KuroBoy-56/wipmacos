@@ -43,7 +43,7 @@ describe('PanelEvents', () => {
 
         const result = await handlers.get(PANEL_LOGIN_REQUEST)?.({}, 'check_mac');
 
-        expect(result).toEqual({ ok: true, status: 200, data: { exists: false } });
+        expect(result).toEqual({ ok: true, status: 200, data: { exists: false }, publicDoor: false });
         expect(netFetch).toHaveBeenCalledTimes(2);
         expect(app.configureHostResolver).toHaveBeenLastCalledWith({
             secureDnsMode: 'secure',

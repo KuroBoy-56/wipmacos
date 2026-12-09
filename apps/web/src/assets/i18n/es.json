@@ -1335,6 +1335,8 @@
             "ERR_DESKTOP_ONLY": "El inicio de sesión del panel solo está disponible en la app de escritorio.",
             "ERR_NETWORK": "No se pudo conectar con el panel. Revisa tu conexión.",
             "ERR_CONNECT": "No se pudo conectar con el panel. Revisa tu conexión.",
+            "ERR_CONNECT_NO_ANSWER": "No se pudo conectar con el panel. Revisa tu conexión. (sin respuesta)",
+            "ERR_CONNECT_HTTP": "No se pudo conectar con el panel. Revisa tu conexión. (HTTP {{status}})",
             "ERR_BAD_RESPONSE": "La respuesta del panel no es válida (¿la llave de la app no coincide con la del panel?).",
             "ERR_HTTP": "Error del panel ({{status}}).",
             "ERR_CHECK_DEVICE": "No se pudo verificar el dispositivo.",

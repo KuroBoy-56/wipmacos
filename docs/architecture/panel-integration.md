@@ -468,6 +468,25 @@ Every encrypted `login.php` payload built in the main process
 401 with `code` `ts_expired` / `ts_invalid` and `server_time`; the request is
 encrypted again once with the clock corrected (the difference is kept for the
 rest of the run).
+A 401 `{"code":"replay"}` (the request reached the panel twice, e.g. resent
+after a timeout) is also sent once more, encrypted again with a new `ts`.
+
+## Public door (mpxplayer.work)
+
+When the hosting domain of the panel does not answer, `login.php` goes through
+the panel's public Cloudflare door `https://mpxplayer.work/api/`
+(`PANEL_PUBLIC_API_BASE`, the same door as the TV and phone apps). The main
+process (`postLogin` in `panel-login.service.ts`) tries the door that answered
+last and then the other one, and keeps the one that gives an answer of the
+panel itself (`fromPanel`: status > 0, a body not starting with `<`, and 2xx or
+JSON; a hosting / firewall HTML page or Cloudflare's «HTTPS Required» does not
+count). Every login answer carries `publicDoor` and the renderer copies it
+(`setPanelPublicDoor`), so `panelEndpoint()` / `getPanelApiBase()` (progress,
+tmdb, top10, alerta, images, report) follow the same door. The TLS policy keeps
+the hosting domain (`getPanelDomainApiBase()`) and `mpxplayer.work` strict.
+When neither door answers, the distributor step shows the cause in brackets
+(`MPX.PANEL.ERR_CONNECT_NO_ANSWER` «sin respuesta» or
+`MPX.PANEL.ERR_CONNECT_HTTP` «HTTP 503»).
 
 ## Demo lines (DEMO mode)
 

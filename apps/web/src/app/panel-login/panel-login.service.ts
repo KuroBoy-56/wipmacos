@@ -17,6 +17,7 @@ import {
     parseTenantPalette,
     readTenantCode,
     saveParentalPin,
+    setPanelPublicDoor,
     tenantErrorCode,
     UiText,
 } from '@iptvnator/shared/interfaces';
@@ -72,6 +73,11 @@ export type TenantCheck =
     | { status: 'network'; message: UiText };
 
 const DEMO_PREFIX = 'demo_';
+
+/** The renderer's own panel calls go through the door the main process reached the panel by. */
+function followDoor(res: PanelLoginResult | undefined): void {
+    if (typeof res?.publicDoor === 'boolean') setPanelPublicDoor(res.publicDoor);
+}
 export const NO_PANEL_KEY_MESSAGE: UiText = { key: 'MPX.PANEL.ERR_NO_KEY' };
 const DESKTOP_ONLY: UiText = { key: 'MPX.PANEL.ERR_DESKTOP_ONLY' };
 
@@ -159,6 +165,7 @@ export class PanelLoginService {
         const tenant = readTenantCode();
         const lang = currentAppLanguage();
         const res = await fn<T>(action, tenant ? { ...payload, tenant, lang } : { ...payload, lang });
+        followDoor(res);
         const code = tenant && !res.ok ? tenantErrorCode(res.data) : null;
         if (code && PANEL_TENANT_FATAL.includes(code)) notifyTenantError(code);
         return res;
@@ -173,6 +180,7 @@ export class PanelLoginService {
         let res: PanelLoginResult;
         try {
             res = await fn('tenant_config', { tenant: code, lang: currentAppLanguage() });
+            followDoor(res);
         } catch {
             res = { ok: false, status: 0, code: 'NETWORK' };
         }
@@ -181,7 +189,10 @@ export class PanelLoginService {
         if (cache) return { status: 'ok', cache };
         const error = tenantErrorCode(res.data);
         if (error) return { status: 'tenant_error', code: error, message: { key: PANEL_TENANT_MESSAGES[error] } };
-        return { status: 'network', message: { key: 'MPX.PANEL.ERR_CONNECT' } };
+        // the cause in brackets, so the client can tell the distributor what failed
+        return res.status
+            ? { status: 'network', message: { key: 'MPX.PANEL.ERR_CONNECT_HTTP', params: { status: res.status } } }
+            : { status: 'network', message: { key: 'MPX.PANEL.ERR_CONNECT_NO_ANSWER' } };
     }
 
     /** poll: re-check of the open app (every 10 min): the panel does not count it as another start. */
