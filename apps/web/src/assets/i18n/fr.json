@@ -1335,6 +1335,8 @@
             "ERR_DESKTOP_ONLY": "La connexion au panneau n'est disponible que dans l'application de bureau.",
             "ERR_NETWORK": "Impossible de joindre le panneau. Vérifiez votre connexion.",
             "ERR_CONNECT": "Impossible de joindre le panneau. Vérifiez votre connexion.",
+            "ERR_CONNECT_NO_ANSWER": "Impossible de joindre le panneau. Vérifiez votre connexion. (aucune réponse)",
+            "ERR_CONNECT_HTTP": "Impossible de joindre le panneau. Vérifiez votre connexion. (HTTP {{status}})",
             "ERR_BAD_RESPONSE": "La réponse du panneau n'est pas valide (la clé de l'application correspond-elle à celle du panneau ?).",
             "ERR_HTTP": "Erreur du panneau ({{status}}).",
             "ERR_CHECK_DEVICE": "Impossible de vérifier l'appareil.",

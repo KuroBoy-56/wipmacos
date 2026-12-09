@@ -37,11 +37,30 @@ export function deriveApiBase(url: string): string {
 
 let cachedApiBase: string | null = null;
 
-export function getPanelApiBase(): string {
+/** Public door of the same panel through Cloudflare: used when the hosting domain does not answer. */
+export const PANEL_PUBLIC_API_BASE = 'https://mpxplayer.work/api/';
+/** true while the public door is the one that answered last (each process keeps its own). */
+let publicDoor = false;
+
+/** API base of the hosting domain, whatever door is in use. */
+export function getPanelDomainApiBase(): string {
     if (cachedApiBase === null) {
         cachedApiBase = deriveApiBase(decodePanelUrl(PANEL_URL_HEX));
     }
     return cachedApiBase;
+}
+
+/** API base of the door that answered last: the hosting domain or the public door. */
+export function getPanelApiBase(): string {
+    return publicDoor ? PANEL_PUBLIC_API_BASE : getPanelDomainApiBase();
+}
+
+export function isPanelPublicDoor(): boolean {
+    return publicDoor;
+}
+
+export function setPanelPublicDoor(value: boolean): void {
+    publicDoor = value;
 }
 
 /** Full URL of a panel API file, e.g. panelEndpoint('progress.php'). */

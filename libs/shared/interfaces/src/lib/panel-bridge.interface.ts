@@ -25,6 +25,8 @@ export interface PanelLoginResult<T = unknown> {
     data?: T;
     error?: string;
     code?: PanelLoginErrorCode;
+    /** the main process reached the panel through its public door (mpxplayer.work): the renderer uses it too */
+    publicDoor?: boolean;
 }
 
 /** Extra fields for submit_url (the device id is added by the main process). */

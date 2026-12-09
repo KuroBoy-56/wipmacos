@@ -1,11 +1,14 @@
 import {
+    getPanelDomainApiBase,
+    isPanelPublicDoor,
     isResellerCode,
+    PANEL_PUBLIC_API_BASE,
     isTenantCode,
     PANEL_APP_ID,
-    panelEndpoint,
     PanelLoginAction,
     PanelLoginPayload,
     PanelLoginResult,
+    setPanelPublicDoor,
 } from '@iptvnator/shared/interfaces';
 import { decryptPayload, encryptPayload } from './panel-crypto';
 
@@ -64,6 +67,40 @@ function errorMessage(data: unknown, fallback: string): string {
 /** Panel time minus device time (seconds), for the "ts" of every request. */
 let clockSkew = 0;
 
+/** An answer of the panel itself: not a hosting / firewall HTML page or Cloudflare's «HTTPS Required». */
+export function fromPanel(status: number, text: string): boolean {
+    const t = text.trimStart();
+    if (status <= 0 || t.startsWith('<')) return false;
+    return (status >= 200 && status < 300) || parseJson(t) !== undefined;
+}
+
+/**
+ * POST to login.php through the door that answered last, then the other one (hosting domain and the public
+ * Cloudflare door); the door that gives an answer of the panel itself is remembered. null = no door answered.
+ */
+async function postLogin(fetch: PanelFetch, body: string): Promise<{ status: number; text: string } | null> {
+    const order = isPanelPublicDoor() ? [true, false] : [false, true];
+    let first: { status: number; text: string } | null = null;
+    for (const pub of order) {
+        try {
+            const res = await fetch((pub ? PANEL_PUBLIC_API_BASE : getPanelDomainApiBase()) + 'login.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body,
+            });
+            const r = { status: res.status, text: await res.text() };
+            if (fromPanel(r.status, r.text)) {
+                setPanelPublicDoor(pub);
+                return r;
+            }
+            first ??= r;
+        } catch {
+            // this door did not answer: the other one
+        }
+    }
+    return first;
+}
+
 /** The panel's time from a 401 ts_expired / ts_invalid / replay reply, or 0. */
 function replayServerTime(text: string): number {
     try {
@@ -73,6 +110,10 @@ function replayServerTime(text: string): number {
     } catch {
         return 0;
     }
+}
+
+function replayCode(text: string): boolean {
+    return (parseJson(text) as { code?: unknown } | undefined)?.code === 'replay';
 }
 
 export async function panelLoginRequest(
@@ -143,17 +184,12 @@ export async function panelLoginRequest(
     for (let attempt = 0; attempt < 2; attempt++) {
         const ts = Math.floor(Date.now() / 1000) + clockSkew;
         const body = new URLSearchParams({ action, data: encryptPayload(plainFor(ts), deps.masterKey) });
-        try {
-            const res = await deps.fetch(panelEndpoint('login.php'), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: body.toString(),
-            });
-            status = res.status;
-            text = await res.text();
-        } catch {
-            return { ok: false, status: 0, code: 'NETWORK', error: 'No se pudo conectar con el panel.' };
-        }
+        const r = await postLogin(deps.fetch, body.toString());
+        if (!r) return { ok: false, status: 0, code: 'NETWORK', error: 'No se pudo conectar con el panel.' };
+        status = r.status;
+        text = r.text;
+        // the request arrived twice (resent after a timeout) and the panel took it as repeated: a new one is sent
+        if (attempt === 0 && status === 401 && replayCode(text)) continue;
         const serverTime = attempt === 0 && status === 401 ? replayServerTime(text) : 0;
         if (!serverTime) break;
         clockSkew = serverTime - Math.floor(Date.now() / 1000);

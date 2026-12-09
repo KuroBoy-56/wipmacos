@@ -1335,6 +1335,8 @@
             "ERR_DESKTOP_ONLY": "Panel sign-in is only available in the desktop app.",
             "ERR_NETWORK": "Could not connect to the panel. Check your connection.",
             "ERR_CONNECT": "Could not connect to the panel. Check your connection.",
+            "ERR_CONNECT_NO_ANSWER": "Could not connect to the panel. Check your connection. (no response)",
+            "ERR_CONNECT_HTTP": "Could not connect to the panel. Check your connection. (HTTP {{status}})",
             "ERR_BAD_RESPONSE": "The panel's reply is not valid (does the app key match the panel's?).",
             "ERR_HTTP": "Panel error ({{status}}).",
             "ERR_CHECK_DEVICE": "Could not verify the device.",
