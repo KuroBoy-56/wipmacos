@@ -1,6 +1,7 @@
 import {
     APP_LANGUAGE_STORAGE_KEY,
     clearTenant,
+    isPanelPublicDoor,
     PANEL_TENANT_ERROR_EVENT,
     parseTenantConfig,
     saveTenantCode,
@@ -163,8 +164,26 @@ describe('PanelLoginService with a distributor', () => {
             message: { key: 'MPX.PANEL.ERR_NO_KEY' },
         });
 
+        // the cause goes in brackets: HTTP status, or «sin respuesta» when no door answered
         request.mockResolvedValueOnce({ ok: false, status: 502, code: 'BAD_RESPONSE' });
-        await expect(service.tenantConfig('123456')).resolves.toMatchObject({ status: 'network' });
+        await expect(service.tenantConfig('123456')).resolves.toEqual({
+            status: 'network',
+            message: { key: 'MPX.PANEL.ERR_CONNECT_HTTP', params: { status: 502 } },
+        });
+        request.mockResolvedValueOnce({ ok: false, status: 0, code: 'NETWORK' });
+        await expect(service.tenantConfig('123456')).resolves.toEqual({
+            status: 'network',
+            message: { key: 'MPX.PANEL.ERR_CONNECT_NO_ANSWER' },
+        });
+    });
+
+    it('follows the door the main process reached the panel by', async () => {
+        request.mockResolvedValueOnce({ ok: true, status: 200, data: { exists: false }, publicDoor: true });
+        await service.checkDevice();
+        expect(isPanelPublicDoor()).toBe(true);
+        request.mockResolvedValueOnce({ ok: true, status: 200, data: config, publicDoor: false });
+        await service.tenantConfig('123456');
+        expect(isPanelPublicDoor()).toBe(false);
     });
 
     it('reports a fatal tenant error from any action to the guardian', async () => {

@@ -1335,6 +1335,8 @@
             "ERR_DESKTOP_ONLY": "O login do painel só está disponível no app para computador.",
             "ERR_NETWORK": "Não foi possível conectar ao painel. Verifique sua conexão.",
             "ERR_CONNECT": "Não foi possível conectar ao painel. Verifique sua conexão.",
+            "ERR_CONNECT_NO_ANSWER": "Não foi possível conectar ao painel. Verifique sua conexão. (sem resposta)",
+            "ERR_CONNECT_HTTP": "Não foi possível conectar ao painel. Verifique sua conexão. (HTTP {{status}})",
             "ERR_BAD_RESPONSE": "A resposta do painel não é válida (a chave do app corresponde à do painel?).",
             "ERR_HTTP": "Erro do painel ({{status}}).",
             "ERR_CHECK_DEVICE": "Não foi possível verificar o dispositivo.",

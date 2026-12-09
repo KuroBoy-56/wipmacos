@@ -1,5 +1,5 @@
 import { app, ipcMain, net } from 'electron';
-import { PanelErrorReport, PanelLoginAction, PanelLoginPayload, SecureDnsMode } from '@iptvnator/shared/interfaces';
+import { isPanelPublicDoor, PanelErrorReport, PanelLoginAction, PanelLoginPayload, SecureDnsMode } from '@iptvnator/shared/interfaces';
 import { setDefaultHostnameResolver, systemResolveHostname } from '../events/url-safety';
 import { getDnsChoice, initSmartDns, resolveHostnameSmart, setDnsChoice, withDnsFallback } from '../services/smart-dns.service';
 import { getDeviceId } from './device-id';
@@ -36,13 +36,16 @@ export default class PanelEvents {
 
         ipcMain.handle(
             PANEL_LOGIN_REQUEST,
-            async (_event, action: PanelLoginAction, payload?: PanelLoginPayload) =>
-                panelLoginRequest(action, payload, {
+            async (_event, action: PanelLoginAction, payload?: PanelLoginPayload) => ({
+                ...(await panelLoginRequest(action, payload, {
                     // Chromium's network stack, so the active DNS route applies.
                     fetch: (url, init) => withDnsFallback(() => net.fetch(url, init)),
                     masterKey,
                     deviceId: await getDeviceId(),
-                })
+                })),
+                // the renderer's panel calls (progress, tmdb, top10, alerta…) follow the door that answered
+                publicDoor: isPanelPublicDoor(),
+            })
         );
 
         // Errors to the panel («Errores de las apps»): from the renderer and from this process.

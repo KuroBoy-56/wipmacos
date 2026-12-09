@@ -1,4 +1,4 @@
-import { PANEL_APP_ID } from '@iptvnator/shared/interfaces';
+import { isPanelPublicDoor, PANEL_APP_ID, PANEL_PUBLIC_API_BASE, setPanelPublicDoor } from '@iptvnator/shared/interfaces';
 import { decryptPayload, encryptPayload } from './panel-crypto';
 import { PanelFetch, panelLoginRequest } from './panel-login.service';
 
@@ -14,6 +14,8 @@ function fakeFetch(status: number, text: string) {
 }
 
 describe('panelLoginRequest', () => {
+    beforeEach(() => setPanelPublicDoor(false));
+
     it('posts action + encrypted data with the device id as mac_address', async () => {
         const { fetch, calls } = fakeFetch(200, '{"exists":false}');
         const result = await panelLoginRequest('check_mac', undefined, { fetch, masterKey, deviceId: 'AA:BB:CC:DD:EE:FF:00:11' });
@@ -117,6 +119,62 @@ describe('panelLoginRequest', () => {
         };
         const result = await panelLoginRequest('check_mac', undefined, { fetch, masterKey, deviceId: 'ID' });
         expect(result.code).toBe('NETWORK');
+    });
+});
+
+describe('panelLoginRequest through the public door', () => {
+    beforeEach(() => setPanelPublicDoor(false));
+    const PUB = PANEL_PUBLIC_API_BASE + 'login.php';
+
+    it('uses mpxplayer.work when the hosting domain does not answer, and remembers it', async () => {
+        const urls: string[] = [];
+        const fetch: PanelFetch = async (url) => {
+            urls.push(url);
+            if (url !== PUB) throw new Error('offline');
+            return { status: 200, text: async () => '{"exists":false}' };
+        };
+        const first = await panelLoginRequest('check_mac', undefined, { fetch, masterKey, deviceId: 'ID' });
+        expect(first.ok).toBe(true);
+        expect(urls).toEqual([expect.stringMatching(/\/api\/login\.php$/), PUB]);
+        expect(urls[0]).not.toBe(PUB);
+        expect(isPanelPublicDoor()).toBe(true);
+        await panelLoginRequest('check_mac', undefined, { fetch, masterKey, deviceId: 'ID' });
+        expect(urls[2]).toBe(PUB); // the door that answered goes first
+    });
+
+    it('an HTML page of the hosting is not the panel: the public door answers', async () => {
+        const urls: string[] = [];
+        const fetch: PanelFetch = async (url) => {
+            urls.push(url);
+            return url === PUB
+                ? { status: 200, text: async () => '{"exists":false}' }
+                : { status: 200, text: async () => '<html>HTTPS Required</html>' };
+        };
+        const result = await panelLoginRequest('check_mac', undefined, { fetch, masterKey, deviceId: 'ID' });
+        expect(result).toEqual({ ok: true, status: 200, data: { exists: false } });
+        expect(isPanelPublicDoor()).toBe(true);
+    });
+
+    it('keeps the hosting domain when neither door gives a panel answer', async () => {
+        const fetch: PanelFetch = async (url) =>
+            url === PUB ? Promise.reject(new Error('offline')) : { status: 503, text: async () => '<html>busy</html>' };
+        const result = await panelLoginRequest('check_mac', undefined, { fetch, masterKey, deviceId: 'ID' });
+        expect(result).toMatchObject({ ok: false, status: 503, code: 'BAD_RESPONSE' });
+        expect(isPanelPublicDoor()).toBe(false);
+    });
+
+    it('sends a new request once on 401 replay', async () => {
+        const bodies: string[] = [];
+        const fetch: PanelFetch = async (_url, init) => {
+            bodies.push(init.body);
+            return bodies.length === 1
+                ? { status: 401, text: async () => '{"code":"replay"}' }
+                : { status: 200, text: async () => '{"status":"ok"}' };
+        };
+        const result = await panelLoginRequest('submit_url', { username: 'u', password: 'p', url: 'http://dns.test' }, { fetch, masterKey, deviceId: 'ID' });
+        expect(result.ok).toBe(true);
+        expect(bodies).toHaveLength(2);
+        expect(bodies[1]).not.toBe(bodies[0]);
     });
 });
 

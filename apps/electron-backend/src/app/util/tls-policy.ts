@@ -1,4 +1,4 @@
-import { panelEndpoint } from '@iptvnator/shared/interfaces';
+import { getPanelDomainApiBase } from '@iptvnator/shared/interfaces';
 
 /**
  * Hosts whose TLS certificate is always verified, even though IPTV provider
@@ -7,6 +7,7 @@ import { panelEndpoint } from '@iptvnator/shared/interfaces';
  * app talks to.
  */
 const STRICT_HOST_SUFFIXES: readonly string[] = [
+    'mpxplayer.work', // public door of the panel (Cloudflare)
     'themoviedb.org',
     'tmdb.org',
     'cloudflare-dns.com',
@@ -23,7 +24,7 @@ let cachedPanelHost: string | null = null;
 export function panelHost(): string {
     if (cachedPanelHost === null) {
         try {
-            cachedPanelHost = new URL(panelEndpoint('login.php')).hostname.toLowerCase();
+            cachedPanelHost = new URL(getPanelDomainApiBase()).hostname.toLowerCase();
         } catch {
             cachedPanelHost = '';
         }
