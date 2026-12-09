@@ -1,15 +1,15 @@
 const values = new Map<string, unknown>();
-const resolveHost = jest.fn();
+const dohResolve4 = jest.fn();
 
 jest.mock('electron', () => ({
     app: { configureHostResolver: jest.fn() },
     session: {
         defaultSession: {
             clearHostResolverCache: jest.fn(async () => undefined),
-            resolveHost: (...args: unknown[]) => resolveHost(...args),
         },
     },
 }));
+jest.mock('./doh', () => ({ dohResolve4: (...args: unknown[]) => dohResolve4(...args) }));
 jest.mock('./store.service', () => ({
     DNS_ROUTE: 'DNS_ROUTE',
     LEGACY_SECURE_DNS_MODE: 'SECURE_DNS_MODE',
@@ -40,7 +40,7 @@ describe('smart DNS', () => {
     beforeEach(() => {
         values.clear();
         configure.mockClear();
-        resolveHost.mockReset();
+        dohResolve4.mockReset();
         resetSmartDnsForTests();
     });
 
@@ -146,19 +146,16 @@ describe('smart DNS', () => {
         it('uses the system resolver on the system route', async () => {
             const system = jest.fn(async () => ['203.0.113.7']);
             await expect(resolveHostnameSmart('line.test', system)).resolves.toEqual(['203.0.113.7']);
-            expect(resolveHost).not.toHaveBeenCalled();
+            expect(dohResolve4).not.toHaveBeenCalled();
         });
 
-        it('falls back to DoH through Chromium when the system lookup fails', async () => {
+        it('falls back to DoH when the system lookup fails', async () => {
             const system = jest.fn(async () => {
                 throw Object.assign(new Error('getaddrinfo ENOTFOUND line.test'), { code: 'ENOTFOUND' });
             });
-            resolveHost.mockImplementation(async () => {
-                if (getActiveDnsRoute() === 'system') throw dnsError();
-                return { endpoints: [{ address: '203.0.113.9', family: 'ipv4' }] };
-            });
+            dohResolve4.mockImplementation(async () => ['203.0.113.9']);
             await expect(resolveHostnameSmart('line.test', system)).resolves.toEqual(['203.0.113.9']);
-            expect(resolveHost).toHaveBeenCalledWith('line.test');
+            expect(dohResolve4).toHaveBeenCalledWith('https://cloudflare-dns.com/dns-query', 'line.test');
             expect(values.get('DNS_ROUTE')).toBe('cloudflare');
 
             // Next lookups stay on the remembered DoH route.

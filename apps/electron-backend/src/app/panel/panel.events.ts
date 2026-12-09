@@ -1,6 +1,7 @@
-import { app, ipcMain, net } from 'electron';
+import { app, ipcMain } from 'electron';
 import { isPanelPublicDoor, PanelErrorReport, PanelLoginAction, PanelLoginPayload, SecureDnsMode } from '@iptvnator/shared/interfaces';
 import { setDefaultHostnameResolver, systemResolveHostname } from '../events/url-safety';
+import { electronFetch } from '../services/electron-fetch';
 import { getDnsChoice, initSmartDns, resolveHostnameSmart, setDnsChoice, withDnsFallback } from '../services/smart-dns.service';
 import { getDeviceId } from './device-id';
 import { clearCacheAndRestart } from './panel-cache-clear';
@@ -39,7 +40,7 @@ export default class PanelEvents {
             async (_event, action: PanelLoginAction, payload?: PanelLoginPayload) => ({
                 ...(await panelLoginRequest(action, payload, {
                     // Chromium's network stack, so the active DNS route applies.
-                    fetch: (url, init) => withDnsFallback(() => net.fetch(url, init)),
+                    fetch: (url, init) => withDnsFallback(() => electronFetch(url, init)),
                     masterKey,
                     deviceId: await getDeviceId(),
                 })),
@@ -51,7 +52,7 @@ export default class PanelEvents {
         // Errors to the panel («Errores de las apps»): from the renderer and from this process.
         const report = async (r: PanelErrorReport) =>
             panelReportError(r, {
-                fetch: (url, init) => withDnsFallback(() => net.fetch(url, init)),
+                fetch: (url, init) => withDnsFallback(() => electronFetch(url, init)),
                 masterKey,
                 deviceId: await getDeviceId(),
                 version: app.getVersion(),

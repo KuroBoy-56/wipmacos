@@ -58,9 +58,9 @@ describe('MPV as the default player (desktop app)', () => {
     });
     afterEach(() => setDesktop(null));
 
-    it('Windows and Linux: MPV; macOS: MPV integrado; PWA: Video.js', () => {
+    it('Windows (rama windows7): Video.js; Linux: MPV; macOS: MPV integrado; PWA: Video.js', () => {
         setDesktop('win32');
-        expect(defaultVideoPlayer()).toBe(VideoPlayer.MPV);
+        expect(defaultVideoPlayer()).toBe(VideoPlayer.VideoJs);
         setDesktop('linux');
         expect(defaultVideoPlayer()).toBe(VideoPlayer.MPV);
         setDesktop('darwin');
@@ -70,23 +70,25 @@ describe('MPV as the default player (desktop app)', () => {
     });
 
     it('moves the old Video.js default to MPV only once', () => {
-        setDesktop('win32');
+        setDesktop('linux');
         expect(migrateDefaultPlayer(VideoPlayer.VideoJs)).toBe(VideoPlayer.MPV);
         expect(migrateDefaultPlayer(VideoPlayer.VLC)).toBe(VideoPlayer.VLC);
         localStorage.setItem(PLAYER_MPV_MIGRATED_KEY, '1');
         expect(migrateDefaultPlayer(VideoPlayer.VideoJs)).toBe(VideoPlayer.VideoJs);
     });
 
-    it('never changes the PWA player', () => {
+    it('never changes the PWA player, nor Video.js on Windows (rama windows7)', () => {
         setDesktop(null);
+        expect(migrateDefaultPlayer(VideoPlayer.VideoJs)).toBe(VideoPlayer.VideoJs);
+        setDesktop('win32');
         expect(migrateDefaultPlayer(VideoPlayer.VideoJs)).toBe(VideoPlayer.VideoJs);
     });
 
-    it('first start on Windows: MPV', async () => {
+    it('first start on Windows (rama windows7): the built-in player', async () => {
         setDesktop('win32');
         const { store } = desktopStore(null);
         await store.loadSettings();
-        expect(store.player()).toBe(VideoPlayer.MPV);
+        expect(store.player()).toBe(VideoPlayer.VideoJs);
         expect(localStorage.getItem(PLAYER_MPV_MIGRATED_KEY)).toBe('1');
     });
 

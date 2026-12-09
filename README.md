@@ -206,6 +206,29 @@ the host `mpv` executable to the embedded backend by default.
 <a href="https://github.com/sponsors/4gray" target="_blank"><img src="https://img.shields.io/badge/GitHub%20Sponsors-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
 <a href="https://ko-fi.com/4gray" target="_blank"><img src="https://img.shields.io/badge/Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi"></a>
 
+## Windows 7, 8 y 8.1 (rama windows7)
+
+Electron dejó Windows 7, 8 y 8.1 en la versión 23. La rama `windows7` existe solo para el instalador `.exe` (NSIS) de esos sistemas: usa **Electron 22.3** (Chromium 108, Node 16.17). `main` y la Microsoft Store (Windows 10+) no cambian; no compiles la Store desde esta rama.
+
+Compilar el exe en Windows (Node 20+ y pnpm en la máquina que compila; el exe resultante funciona en Windows 7 SP1, 8 y 8.1):
+
+```shell
+git checkout windows7
+pnpm install
+pnpm run make:app
+```
+
+La salida queda en `dist/executables` (`latmpx-tv-1.9.6-win7-<arch>-setup.exe`: x64, ia32 y uno con las dos arquitecturas).
+
+Diferencias con `main`:
+
+- Versiones bajadas para Electron 22 / Node 16: `electron` 22.3.27, `better-sqlite3` 9.6.0 (la última con binarios para Electron 22), `electron-dl` 3.5.2 y `fix-path` 3.0.0 (las nuevas son ESM o exigen Node 18/20).
+- El proceso principal no usa `net.fetch` ni `fetch` global (no existen en Electron 22 / Node 16): `apps/electron-backend/src/app/services/electron-fetch.ts` hace lo mismo sobre `net.request`. Sin `session.resolveHost`, el DNS automático pregunta al servidor DoH elegido directamente (`services/doh.ts`, formato RFC 8484, solo IPv4).
+- Reproductor: en Windows el predeterminado es el integrado (Video.js). El `mpv` incluido en `bin/` y las versiones actuales de MPV/VLC exigen Windows 8.1/10; en Windows 7/8 MPV o VLC externos solo funcionan si el usuario instala versiones antiguas compatibles y las elige en Ajustes. MPV integrado (macOS) no aplica.
+- Colores: Chromium 108 no tiene `color-mix()` (llega en Chrome 111). Hay respaldo para la selección de listas, el héroe, los campos, Ajustes, la barra de desplazamiento, las insignias de conteo y las barras de progreso de Inicio; el resto de usos (chips, bordes suaves, degradados, esqueletos de carga) se ve sin ese tinte o transparente, sin romper nada. `apps/web/.browserslistrc` (Chrome 108) hace que esbuild baje la sintaxis JS/CSS.
+- Avisos del sistema: en Windows 7 Electron usa globos de la bandeja en lugar de notificaciones.
+- Seguridad: Chromium 108 y Electron 22 ya no reciben parches de seguridad. Úsala solo donde no se pueda actualizar a Windows 10/11.
+
 ## Troubleshooting
 
 ### macOS: "App is damaged and can't be opened"

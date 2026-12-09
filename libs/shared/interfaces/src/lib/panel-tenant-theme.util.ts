@@ -103,7 +103,10 @@ export function buildTenantThemeCss(palette: PanelTenantPalette | null): string 
     const body = Object.entries(vars)
         .map(([k, v]) => `${k}: ${v};`)
         .join(' ');
-    return `html:root, html body.dark-theme { ${body} } html body #initial-splash { background: ${t.bg}; color: ${t.text}; }`;
+    // Rama windows7: Chromium 108 no tiene color-mix(); la selección usa el acento con alfa fijo.
+    const a = rgb(t.accent).join(', ');
+    const noColorMix = `@supports not (color: color-mix(in srgb, red 50%, blue)) { html:root, html body.dark-theme { --app-selection-surface: rgba(${a}, 0.18); --app-selection-surface-strong: rgba(${a}, 0.28); --app-selection-border: rgba(${a}, 0.62); --app-selection-glow: rgba(${a}, 0.44); } }`;
+    return `html:root, html body.dark-theme { ${body} } html body #initial-splash { background: ${t.bg}; color: ${t.text}; } ${noColorMix}`;
 }
 
 /**

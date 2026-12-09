@@ -11,6 +11,7 @@ import {
     store,
 } from '../services/store.service';
 import { externalPlayerWorkingDir } from './external-player-cwd';
+import { electronFetch } from '../services/electron-fetch';
 import {
     buildExternalPlayerSpawnSpec,
     buildPlayerArgsWithCustomArguments,
@@ -122,15 +123,15 @@ function startVlcHttpPolling(
         try {
             if (!hasForcedSeek && safeStartTime && safeStartTime > 0) {
                 hasForcedSeek = true;
-                await fetch(`http://127.0.0.1:${port}/requests/status.json?command=seek&val=${Math.floor(safeStartTime)}`, {
+                await electronFetch(`http://127.0.0.1:${port}/requests/status.json?command=seek&val=${Math.floor(safeStartTime)}`, {
                     headers: { 'Authorization': `Basic ${vlcAuth}` }
                 });
             }
 
-            const response = await fetch(`http://127.0.0.1:${port}/requests/status.json`, {
+            const response = await electronFetch(`http://127.0.0.1:${port}/requests/status.json`, {
                 headers: { 'Authorization': `Basic ${vlcAuth}` }
             });
-            const data = await response.json();
+            const data = JSON.parse(await response.text());
             
             if (data && typeof data.time === 'number') {
                 const snapshot: ExternalPlaybackSnapshot = {

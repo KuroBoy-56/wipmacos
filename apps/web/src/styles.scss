@@ -43,6 +43,7 @@
     overflow-y: scroll !important;
     scrollbar-gutter: stable;
     scrollbar-width: thin;
+    scrollbar-color: var(--app-muted-color) transparent; // Chromium 108 (rama windows7)
     scrollbar-color: color-mix(in srgb, var(--app-muted-color) 55%, transparent)
         transparent;
 
@@ -56,6 +57,7 @@
     }
 
     &::-webkit-scrollbar-thumb {
+        background-color: var(--app-muted-color); // Chromium 108 (rama windows7)
         background-color: color-mix(
             in srgb,
             var(--app-muted-color) 70%,
@@ -87,6 +89,7 @@
     font-variant-numeric: tabular-nums;
     padding: 2px 8px;
     border-radius: 999px;
+    background: rgba(136, 145, 164, 0.18); // Chromium 108 (rama windows7)
     background: color-mix(
         in srgb,
         var(--app-muted-color, #8891a4) 18%,

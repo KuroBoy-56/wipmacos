@@ -4,9 +4,9 @@ const netFetch = jest.fn();
 jest.mock('electron', () => ({
     app: { configureHostResolver: jest.fn() },
     ipcMain: { handle: jest.fn((channel: string, fn: (...args: unknown[]) => unknown) => handlers.set(channel, fn)) },
-    net: { fetch: (...args: unknown[]) => netFetch(...args) },
     session: { defaultSession: { clearHostResolverCache: jest.fn(async () => undefined) } },
 }));
+jest.mock('../services/electron-fetch', () => ({ electronFetch: (...args: unknown[]) => netFetch(...args) }));
 jest.mock('../services/store.service', () => {
     const values = new Map<string, unknown>([['SECURE_DNS_MODE', 'automatic']]);
     return {

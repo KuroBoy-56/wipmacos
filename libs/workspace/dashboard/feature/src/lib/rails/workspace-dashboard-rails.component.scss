@@ -425,6 +425,7 @@
     height: 4px;
     overflow: hidden;
     border-radius: 999px;
+    background: rgba(128, 128, 128, 0.25); // Chromium 108 (rama windows7)
     background: color-mix(
         in srgb,
         var(--app-on-surface, #e6e1e5) 14%,
@@ -462,6 +463,7 @@
     height: 4px;
     width: min(320px, 70%);
     border-radius: 999px;
+    background: rgba(128, 128, 128, 0.25); // Chromium 108 (rama windows7)
     background: color-mix(
         in srgb,
         var(--app-on-surface, #e6e1e5) 14%,

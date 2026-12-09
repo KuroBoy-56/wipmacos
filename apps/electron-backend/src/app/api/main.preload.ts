@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, webUtils } from 'electron';
+import { contextBridge, ipcRenderer } from 'electron';
 import { createPanelBridge } from '../panel/panel.preload';
 import type {
     EmbeddedMpvBounds,
@@ -310,7 +310,8 @@ const electronApi: any = {
     updatePlaylistFromFilePath: (filePath: string, title: string) =>
         ipcRenderer.invoke('update-playlist-from-file-path', filePath, title),
     openPlaylistFromFile: () => ipcRenderer.invoke('open-playlist-from-file'),
-    getPathForFile: (file: File) => webUtils.getPathForFile(file),
+    // Electron 22 has no webUtils: File.path still exists there
+    getPathForFile: (file: File) => (file as File & { path?: string }).path ?? '',
     saveFileDialog: (
         defaultPath: string,
         filters?: { name: string; extensions: string[] }[]

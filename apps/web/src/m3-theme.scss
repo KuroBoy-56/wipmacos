@@ -282,3 +282,29 @@ html {
         }
     }
 }
+
+// ─── Rama windows7: Chromium 108 (Electron 22) no tiene color-mix() ──────────
+// Tonos fijos equivalentes para la selección, el héroe y los campos; sin ellos
+// la selección de listas y canales quedaría transparente. Con color-mix no aplica.
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+    html {
+        --app-selection-surface: rgba(229, 9, 20, 0.14);
+        --app-selection-surface-strong: rgba(229, 9, 20, 0.22);
+        --app-selection-border: rgba(229, 9, 20, 0.52);
+        --app-selection-glow: rgba(229, 9, 20, 0.34);
+        --app-accent-gradient: linear-gradient(135deg, rgba(229, 9, 20, 0.08) 0%, rgba(20, 20, 20, 0.04) 100%);
+        --app-hero-surface: rgba(229, 9, 20, 0.04);
+
+        .dark-theme {
+            --app-selection-surface: rgba(229, 9, 20, 0.18);
+            --app-selection-surface-strong: rgba(229, 9, 20, 0.28);
+            --app-selection-border: rgba(229, 9, 20, 0.62);
+            --app-selection-glow: rgba(229, 9, 20, 0.44);
+            --app-accent-gradient: linear-gradient(135deg, rgba(229, 9, 20, 0.14) 0%, rgba(20, 20, 20, 0.6) 100%);
+        }
+
+        .mat-form-field-appearance-outline .mat-mdc-text-field-wrapper {
+            background: var(--app-widget-bg);
+        }
+    }
+}

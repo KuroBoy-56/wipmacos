@@ -1,5 +1,6 @@
 import { app, session } from 'electron';
 import { isSecureDnsMode, SECURE_DNS_OPTIONS, SecureDnsMode } from '@iptvnator/shared/interfaces';
+import { dohResolve4 } from './doh';
 import { isDnsResolutionFailure, shouldTryAnotherDnsRoute } from './dns-failure';
 import { DNS_ROUTE, LEGACY_SECURE_DNS_MODE, store } from './store.service';
 
@@ -43,8 +44,8 @@ export function getActiveDnsRoute(): DnsRoute {
 }
 
 /**
- * Points Chromium's resolver (renderer, net.fetch, built-in player,
- * session.resolveHost) at a route. External MPV/VLC keep the OS resolver.
+ * Points Chromium's resolver (renderer, electronFetch, built-in player)
+ * at a route. External MPV/VLC keep the OS resolver.
  */
 async function applyRoute(route: DnsRoute): Promise<void> {
     activeRoute = route;
@@ -138,10 +139,12 @@ export async function withDnsFallback<T>(task: () => Promise<T>): Promise<T> {
     }
 }
 
-/** Resolves through Chromium, so the active (possibly DoH) route applies. */
+/**
+ * Resolves on the active DoH route (Electron 22 has no session.resolveHost).
+ * On the system route the system lookup already failed: the fallback moves on to DoH.
+ */
 async function chromiumResolve(hostname: string): Promise<readonly string[]> {
-    const resolved = await session.defaultSession.resolveHost(hostname);
-    const addresses = resolved.endpoints.map((e) => e.address).filter(Boolean);
+    const addresses = activeRoute === 'system' ? [] : await dohResolve4(dohServer(activeRoute), hostname);
     if (!addresses.length) throw new Error('net::ERR_NAME_NOT_RESOLVED');
     return addresses;
 }

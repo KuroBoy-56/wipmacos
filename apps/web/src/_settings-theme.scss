@@ -334,3 +334,29 @@
         box-shadow: 0 12px 22px -18px rgba(19, 195, 255, 0.7);
     }
 }
+
+// Rama windows7: Chromium 108 (Electron 22) no tiene color-mix(); fondos y bordes lisos.
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+    .settings-container {
+        --settings-page-header-bg: var(--mat-sys-surface-container-low);
+        --settings-page-header-border: var(--mat-sys-outline-variant);
+        --settings-group-bg: var(--mat-sys-surface);
+        --settings-group-border: var(--mat-sys-outline-variant);
+        --settings-group-active-bg: var(--app-selection-surface);
+        --settings-group-active-ring: var(--app-selection-border);
+        --settings-group-active-glow: transparent;
+        --settings-item-danger-bg: transparent;
+        --settings-item-danger-border: var(--mat-sys-error);
+        --settings-action-bar-bg: var(--mat-sys-surface-container-low);
+        --settings-action-bar-border: var(--mat-sys-outline-variant);
+        --settings-muted: var(--mat-sys-on-surface-variant);
+    }
+
+    :where(.dark-theme, [data-theme='dark'], .mat-app-background.dark) .settings-container {
+        --settings-page-header-bg: var(--mat-sys-surface-container);
+        --settings-group-bg: var(--mat-sys-surface-container);
+        --settings-group-border: rgba(255, 255, 255, 0.08);
+        --settings-action-bar-bg: var(--mat-sys-surface-container);
+        --settings-action-bar-border: rgba(255, 255, 255, 0.08);
+    }
+}

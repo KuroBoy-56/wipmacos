@@ -155,6 +155,8 @@ describe('panel tenant theme', () => {
         expect(css).toContain('--nf-focus: #1E88E5;');
         expect(css).toContain('--nf-bg: #0B1220;');
         expect(css).toContain('body.dark-theme');
+        // Chromium 108 (rama windows7): selección sin color-mix con el acento del distribuidor
+        expect(css).toContain('--app-selection-surface: rgba(30, 136, 229, 0.18);');
     });
 
     it('owner colours (Omitir) repaint only the profiles screen', () => {

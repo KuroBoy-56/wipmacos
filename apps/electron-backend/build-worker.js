@@ -66,7 +66,7 @@ async function buildWorker() {
                 entryPoints: [worker.entry],
                 bundle: true,
                 platform: 'node',
-                target: 'node18',
+                target: 'node16',
                 format: 'cjs',
                 outfile: worker.outfile,
                 external: [

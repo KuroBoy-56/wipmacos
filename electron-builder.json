@@ -150,11 +150,11 @@
                 "arch": ["x64", "ia32"]
             }
         ],
-        "artifactName": "${name}-${version}-windows-${arch}-setup.${ext}",
+        "artifactName": "${name}-${version}-win7-${arch}-setup.${ext}",
         "icon": "apps/web/src/assets/icons/icon.png"
     },
     "nsis": {
-        "artifactName": "${name}-${version}-windows-${arch}-setup.${ext}",
+        "artifactName": "${name}-${version}-win7-${arch}-setup.${ext}",
         "deleteAppDataOnUninstall": true
     }
 }

@@ -9,7 +9,8 @@ function desktopPlatform(): string | null {
 
 /**
  * MPX Player: MPV is the default player of the desktop app.
- * - Windows and Linux: MPV (the app ships it: `resources/bin/mpv`; Snap and Flatpak bring their own). Movies and
+ * - Windows (rama windows7, exe for Windows 7/8/8.1): the built-in Video.js player; the bundled mpv needs Windows 8.1/10.
+ * - Linux: MPV (the app ships it: `resources/bin/mpv`; Snap and Flatpak bring their own). Movies and
  *   series open in MPV; live channels still play inline unless Settings › "Canales en vivo también con MPV/VLC".
  * - macOS: MPV integrado (embedded MPV). The Mac app ships libmpv only, not the mpv program, so external MPV would
  *   need a separate install.
@@ -17,7 +18,8 @@ function desktopPlatform(): string | null {
  */
 export function defaultVideoPlayer(): VideoPlayer {
     const platform = desktopPlatform();
-    if (platform === null) return VideoPlayer.VideoJs;
+    // Rama windows7: el mpv incluido exige Windows 8.1/10, así que en Windows el predeterminado es el integrado.
+    if (platform === null || platform === 'win32') return VideoPlayer.VideoJs;
     return platform === 'darwin' ? VideoPlayer.EmbeddedMpv : VideoPlayer.MPV;
 }
 
