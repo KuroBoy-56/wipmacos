@@ -47,7 +47,7 @@ describe('PanelEvents', () => {
         expect(netFetch).toHaveBeenCalledTimes(2);
         expect(app.configureHostResolver).toHaveBeenLastCalledWith({
             secureDnsMode: 'secure',
-            secureDnsServers: ['https://cloudflare-dns.com/dns-query'],
+            secureDnsServers: ['https://1.1.1.1/dns-query', 'https://cloudflare-dns.com/dns-query'],
         });
         expect(store.set).toHaveBeenCalledWith('DNS_ROUTE', 'cloudflare');
     });

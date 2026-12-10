@@ -4,6 +4,7 @@ import { setDefaultHostnameResolver, systemResolveHostname } from '../events/url
 import { getDnsChoice, initSmartDns, resolveHostnameSmart, setDnsChoice, withDnsFallback } from '../services/smart-dns.service';
 import { getDeviceId } from './device-id';
 import { clearCacheAndRestart } from './panel-cache-clear';
+import { rememberPanelDoor, startPanelDoor } from './panel-door';
 import { panelLoginRequest } from './panel-login.service';
 import { loadPanelMasterKey } from './panel-master-key';
 import { panelReportError } from './panel-report.service';
@@ -22,6 +23,7 @@ export const PANEL_CLEAR_CACHE_RESTART = 'PANEL_CLEAR_CACHE_RESTART';
 export default class PanelEvents {
     static bootstrapPanelEvents(): void {
         initSmartDns();
+        startPanelDoor();
         // Line/portal requests made by the main process (axios) resolve hosts here.
         setDefaultHostnameResolver((hostname) =>
             resolveHostnameSmart(hostname, systemResolveHostname)
@@ -30,22 +32,27 @@ export default class PanelEvents {
 
         ipcMain.handle(PANEL_GET_DEVICE_ID, () => getDeviceId());
         ipcMain.handle(SECURE_DNS_GET, () => getDnsChoice());
-        ipcMain.handle(SECURE_DNS_SET, (_event, mode: SecureDnsMode) => setDnsChoice(mode));
+        ipcMain.handle(SECURE_DNS_SET, async (_event, mode: SecureDnsMode) => {
+            const choice = await setDnsChoice(mode);
+            startPanelDoor(); // a provider sends the panel through Cloudflare from the next request
+            return choice;
+        });
         // orden «borrar caché» del panel (llega en check_mac): borrar y reiniciar
         ipcMain.handle(PANEL_CLEAR_CACHE_RESTART, () => clearCacheAndRestart());
 
         ipcMain.handle(
             PANEL_LOGIN_REQUEST,
-            async (_event, action: PanelLoginAction, payload?: PanelLoginPayload) => ({
-                ...(await panelLoginRequest(action, payload, {
+            async (_event, action: PanelLoginAction, payload?: PanelLoginPayload) => {
+                const result = await panelLoginRequest(action, payload, {
                     // Chromium's network stack, so the active DNS route applies.
                     fetch: (url, init) => withDnsFallback(() => net.fetch(url, init)),
                     masterKey,
                     deviceId: await getDeviceId(),
-                })),
+                });
+                rememberPanelDoor();
                 // the renderer's panel calls (progress, tmdb, top10, alerta…) follow the door that answered
-                publicDoor: isPanelPublicDoor(),
-            })
+                return { ...result, publicDoor: isPanelPublicDoor() };
+            }
         );
 
         // Errors to the panel («Errores de las apps»): from the renderer and from this process.
