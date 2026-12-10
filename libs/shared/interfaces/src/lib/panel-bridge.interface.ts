@@ -98,16 +98,18 @@ export interface SecureDnsOption {
     descriptionKey: string;
     /** DNS-over-HTTPS template; empty for the automatic mode. */
     url: string;
+    /** The same server by IP: works even when the network's DNS blocks the server's name. */
+    ip?: string;
 }
 
 export const SECURE_DNS_OPTIONS: readonly SecureDnsOption[] = [
     { id: 'automatic', label: 'Automático', descriptionKey: 'MPX.DNS.AUTOMATIC', url: '' },
-    { id: 'cloudflare', label: 'Cloudflare', descriptionKey: 'MPX.DNS.CLOUDFLARE', url: 'https://cloudflare-dns.com/dns-query' },
-    { id: 'google', label: 'Google', descriptionKey: 'MPX.DNS.GOOGLE', url: 'https://dns.google/dns-query' },
-    { id: 'quad9', label: 'Quad9', descriptionKey: 'MPX.DNS.QUAD9', url: 'https://dns.quad9.net/dns-query' },
-    { id: 'adguard', label: 'AdGuard', descriptionKey: 'MPX.DNS.ADGUARD', url: 'https://dns.adguard-dns.com/dns-query' },
+    { id: 'cloudflare', label: 'Cloudflare', descriptionKey: 'MPX.DNS.CLOUDFLARE', url: 'https://cloudflare-dns.com/dns-query', ip: 'https://1.1.1.1/dns-query' },
+    { id: 'google', label: 'Google', descriptionKey: 'MPX.DNS.GOOGLE', url: 'https://dns.google/dns-query', ip: 'https://8.8.8.8/dns-query' },
+    { id: 'quad9', label: 'Quad9', descriptionKey: 'MPX.DNS.QUAD9', url: 'https://dns.quad9.net/dns-query', ip: 'https://9.9.9.9/dns-query' },
+    { id: 'adguard', label: 'AdGuard', descriptionKey: 'MPX.DNS.ADGUARD', url: 'https://dns.adguard-dns.com/dns-query', ip: 'https://94.140.14.14/dns-query' },
     { id: 'nextdns', label: 'NextDNS', descriptionKey: 'MPX.DNS.NEXTDNS', url: 'https://dns.nextdns.io/dns-query' },
-    { id: 'opendns', label: 'OpenDNS', descriptionKey: 'MPX.DNS.OPENDNS', url: 'https://doh.opendns.com/dns-query' },
+    { id: 'opendns', label: 'OpenDNS', descriptionKey: 'MPX.DNS.OPENDNS', url: 'https://doh.opendns.com/dns-query', ip: 'https://208.67.222.222/dns-query' },
 ];
 
 export function isSecureDnsMode(value: unknown): value is SecureDnsMode {

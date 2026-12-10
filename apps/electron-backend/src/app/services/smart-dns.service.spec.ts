@@ -48,20 +48,21 @@ describe('smart DNS', () => {
         expect(hostResolverOptions('system')).toEqual({ secureDnsMode: 'automatic', secureDnsServers: [] });
         expect(hostResolverOptions('cloudflare')).toEqual({
             secureDnsMode: 'secure',
-            secureDnsServers: ['https://cloudflare-dns.com/dns-query'],
+            secureDnsServers: ['https://1.1.1.1/dns-query', 'https://cloudflare-dns.com/dns-query'],
         });
-        expect(hostResolverOptions('google').secureDnsServers).toEqual(['https://dns.google/dns-query']);
+        expect(hostResolverOptions('google').secureDnsServers).toEqual(['https://8.8.8.8/dns-query', 'https://dns.google/dns-query']);
+        expect(hostResolverOptions('nextdns').secureDnsServers).toEqual(['https://dns.nextdns.io/dns-query']);
     });
 
     it('starts with the DNS button provider, or the automatic route that worked', () => {
         values.set('SECURE_DNS_MODE', 'quad9');
         expect(initSmartDns()).toBe('quad9');
-        expect(lastServers()).toEqual(['https://dns.quad9.net/dns-query']);
+        expect(lastServers()).toEqual(['https://9.9.9.9/dns-query', 'https://dns.quad9.net/dns-query']);
 
         values.set('SECURE_DNS_MODE', 'automatic');
         values.set('DNS_ROUTE', 'google');
         expect(initSmartDns()).toBe('google');
-        expect(lastServers()).toEqual(['https://dns.google/dns-query']);
+        expect(lastServers()).toEqual(['https://8.8.8.8/dns-query', 'https://dns.google/dns-query']);
 
         values.set('DNS_ROUTE', 'bogus');
         expect(initSmartDns()).toBe('system');
@@ -71,7 +72,7 @@ describe('smart DNS', () => {
         await expect(setDnsChoice('adguard')).resolves.toBe('adguard');
         expect(getDnsChoice()).toBe('adguard');
         expect(getActiveDnsRoute()).toBe('adguard');
-        expect(lastServers()).toEqual(['https://dns.adguard-dns.com/dns-query']);
+        expect(lastServers()).toEqual(['https://94.140.14.14/dns-query', 'https://dns.adguard-dns.com/dns-query']);
         await expect(withDnsFallback(async () => { throw dnsError(); })).rejects.toThrow('ERR_NAME_NOT_RESOLVED');
         expect(getActiveDnsRoute()).toBe('adguard');
 
@@ -89,7 +90,7 @@ describe('smart DNS', () => {
         const task = jest.fn().mockRejectedValueOnce(dnsError()).mockResolvedValueOnce('ok');
         await expect(withDnsFallback(task)).resolves.toBe('ok');
         expect(task).toHaveBeenCalledTimes(2);
-        expect(lastServers()).toEqual(['https://cloudflare-dns.com/dns-query']);
+        expect(lastServers()).toEqual(['https://1.1.1.1/dns-query', 'https://cloudflare-dns.com/dns-query']);
         expect(getActiveDnsRoute()).toBe('cloudflare');
         expect(values.get('DNS_ROUTE')).toBe('cloudflare');
     });

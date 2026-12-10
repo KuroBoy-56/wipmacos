@@ -14,7 +14,7 @@ import { decryptPayload, encryptPayload } from './panel-crypto';
 
 export type PanelFetch = (
     url: string,
-    init: { method: string; headers: Record<string, string>; body: string }
+    init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }
 ) => Promise<{ status: number; text: () => Promise<string> }>;
 
 export interface PanelLoginDeps {
@@ -78,7 +78,12 @@ export function fromPanel(status: number, text: string): boolean {
  * POST to login.php through the door that answered last, then the other one (hosting domain and the public
  * Cloudflare door); the door that gives an answer of the panel itself is remembered. null = no door answered.
  */
-async function postLogin(fetch: PanelFetch, body: string): Promise<{ status: number; text: string } | null> {
+/** How long the first door may take before the other one is tried. */
+export const FIRST_DOOR_MS = 8000;
+/** Actions where the panel asks the IPTV server before answering: they may take longer, so no short wait. */
+const SLOW_ACTIONS: readonly string[] = ['submit_url', 'auto_demo'];
+
+async function postLogin(fetch: PanelFetch, body: string, quick: boolean): Promise<{ status: number; text: string } | null> {
     const order = isPanelPublicDoor() ? [true, false] : [false, true];
     let first: { status: number; text: string } | null = null;
     for (const pub of order) {
@@ -87,6 +92,8 @@ async function postLogin(fetch: PanelFetch, body: string): Promise<{ status: num
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 body,
+                // the first door only waits a little: a blocked hosting drops the connection without answering
+                ...(quick && pub === order[0] ? { signal: AbortSignal.timeout(FIRST_DOOR_MS) } : {}),
             });
             const r = { status: res.status, text: await res.text() };
             if (fromPanel(r.status, r.text)) {
@@ -184,7 +191,7 @@ export async function panelLoginRequest(
     for (let attempt = 0; attempt < 2; attempt++) {
         const ts = Math.floor(Date.now() / 1000) + clockSkew;
         const body = new URLSearchParams({ action, data: encryptPayload(plainFor(ts), deps.masterKey) });
-        const r = await postLogin(deps.fetch, body.toString());
+        const r = await postLogin(deps.fetch, body.toString(), !SLOW_ACTIONS.includes(action));
         if (!r) return { ok: false, status: 0, code: 'NETWORK', error: 'No se pudo conectar con el panel.' };
         status = r.status;
         text = r.text;
