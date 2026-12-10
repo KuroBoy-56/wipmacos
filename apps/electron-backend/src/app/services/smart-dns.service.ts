@@ -15,8 +15,10 @@ export type DnsRoute = 'system' | Exclude<SecureDnsMode, 'automatic'>;
 /** Order in which routes are tried after a DNS-type failure. */
 export const DNS_ROUTES: readonly DnsRoute[] = ['system', 'cloudflare', 'google'];
 
-function dohServer(route: Exclude<DnsRoute, 'system'>): string {
-    return SECURE_DNS_OPTIONS.find((o) => o.id === route)?.url ?? '';
+/** The server by IP first (no lookup of its name, which the network's DNS may block), then by name. */
+function dohServers(route: Exclude<DnsRoute, 'system'>): string[] {
+    const o = SECURE_DNS_OPTIONS.find((x) => x.id === route);
+    return [o?.ip, o?.url].filter((u): u is string => !!u);
 }
 
 type HostResolverOptions = Parameters<typeof app.configureHostResolver>[0];
@@ -35,7 +37,7 @@ export function isDnsRoute(value: unknown): value is DnsRoute {
 export function hostResolverOptions(route: DnsRoute): HostResolverOptions {
     return route === 'system'
         ? { secureDnsMode: 'automatic', secureDnsServers: [] }
-        : { secureDnsMode: 'secure', secureDnsServers: [dohServer(route)] };
+        : { secureDnsMode: 'secure', secureDnsServers: dohServers(route) };
 }
 
 export function getActiveDnsRoute(): DnsRoute {

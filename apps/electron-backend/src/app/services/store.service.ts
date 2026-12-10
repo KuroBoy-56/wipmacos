@@ -12,6 +12,8 @@ export const VLC_REUSE_INSTANCE = 'VLC_REUSE_INSTANCE';
 export const LEGACY_SECURE_DNS_MODE = 'SECURE_DNS_MODE';
 /** DNS route that last worked (see services/smart-dns.service.ts). */
 export const DNS_ROUTE = 'DNS_ROUTE';
+/** Panel door that answered last ({ pub, at }, see panel/panel-door.ts). */
+export const PANEL_DOOR = 'PANEL_DOOR';
 
 export type StoreType = {
     [WINDOW_BOUNDS]: Electron.Rectangle;
@@ -23,6 +25,7 @@ export type StoreType = {
     [VLC_REUSE_INSTANCE]: boolean;
     [LEGACY_SECURE_DNS_MODE]: string;
     [DNS_ROUTE]: string;
+    [PANEL_DOOR]: { pub: boolean; at: number } | null;
 };
 
 // Export singleton store instance
