@@ -1169,3 +1169,17 @@ distributor code and the settings, and the NSIS uninstaller (`deleteAppDataOnUni
 the package name) still removes that folder. The default logo (`apps/web/src/assets/images/logo.png`)
 is shown in the login and the top bar when no distributor logo is set; platform tiles use
 `apps/web/src/assets/images/platforms/*.webp` (Apple TV+, Paramount+ and DC included).
+
+## Explorar genres from TMDB (`api/genres.php`)
+
+A title belongs to an Explorar genre when its server folder, its `genre` field, the same title in a genre folder or
+«anime» in its name says so (`nfGenreItems`, as the web player). Many providers only file titles by platform
+(«Netflix», «Estrenos»), so Netflix + Terror was empty. Now the title's TMDB genres count too:
+
+- Panel: `POST api/genres.php` with the same request as `api/kids_rate.php` (`{token, items: [{q, t, id | n, y}]}`, up
+  to 400) answers `{r: {q: "aventura,fantasia" | "" | "?" | "wait"}}` with the Explorar keys (anime = Japanese
+  animation, dorama = Asian drama). It reuses the kids-rate TMDB search and cache.
+- App: `GenreRateService` (`libs/services/src/lib/panel-sync/genre-rate.service.ts`) asks, when Explorar opens, for
+  every title of the visible type (the open platform / folder first), 3 batches every 15 s, and keeps the answers 30
+  days (`?` 7 days) in localStorage `genre_rate` + distributor suffix. Its `rev` signal re-runs the genre list and
+  chips; `pending` drives «Buscando más títulos en TMDB…».

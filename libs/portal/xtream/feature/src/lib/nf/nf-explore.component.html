@@ -49,6 +49,9 @@
             <span class="nf-count">{{
                 results().length ? ('MPX.NF.TITLES_COUNT' | translate: { count: countText() }) : ''
             }}</span>
+            @if (genreSearching()) {
+                <span class="nf-count">{{ 'MPX.NF.EX_GENRE_SEARCHING' | translate }}</span>
+            }
         </div>
         @if (!category()) {
             <nav class="nf-chips" [attr.aria-label]="'MPX.NF.GENRES' | translate">

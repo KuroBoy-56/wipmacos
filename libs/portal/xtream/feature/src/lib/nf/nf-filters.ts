@@ -249,12 +249,15 @@ function nfBaseTitle(item: NfItem): string {
 /**
  * Items of a genre, by title (as the web player's wp_filter): in a genre category (category_id / category_ids),
  * or its `genre` field has a keyword, or another title with the same normalized name (year-compatible) is in a genre
- * category, or («anime») the name says anime. Pass the whole catalog of the type: the same-name rule needs it.
+ * category, or («anime») the name says anime, or TMDB gives it that genre (`tmdbGenres`, api/genres.php of the panel:
+ * a title that only sits in «Netflix» still shows under Terror). Pass the whole catalog of the type: the same-name
+ * rule needs it.
  */
 export function nfGenreItems(
     items: NfItem[],
     categories: NfNamedCategory[],
-    tag: NfTag
+    tag: NfTag,
+    tmdbGenres?: (item: NfItem) => readonly string[] | null
 ): NfItem[] {
     const ids = nfCategoryIds(categories, tag);
     const inCategory = (i: NfItem) =>
@@ -271,21 +274,28 @@ export function nfGenreItems(
         if (inCategory(i)) return true;
         if (i.genre && nfMatches(i.genre, tag)) return true;
         if (tag.key === 'anime' && nfTitleNorm(i).includes('anime')) return true;
+        if (tmdbGenres?.(i)?.includes(tag.key)) return true;
         const same = years.get(nfBaseTitle(i));
         return !!same?.some((y) => titleYearsCompatible(y, yearOfItem(i)));
     });
 }
 
-/** Genres with a category or, in some title's `genre` field, a keyword. */
+/** Genres with a category or, in some title's `genre` field, a keyword, or that TMDB gives to some title. */
 export function nfAvailableGenres(
     tags: NfTag[],
     categories: NfNamedCategory[],
-    items: NfItem[]
+    items: NfItem[],
+    tmdbGenres?: (item: NfItem) => readonly string[] | null
 ): NfTag[] {
     const genres = new Set<string>();
-    for (const i of items) if (i.genre) genres.add(i.genre);
+    const tmdb = new Set<string>();
+    for (const i of items) {
+        if (i.genre) genres.add(i.genre);
+        for (const g of tmdbGenres?.(i) ?? []) tmdb.add(g);
+    }
     return tags.filter(
         (tag) =>
+            tmdb.has(tag.key) ||
             categories.some((c) => nfMatches(c.name, tag)) ||
             [...genres].some((g) => nfMatches(g, tag))
     );
