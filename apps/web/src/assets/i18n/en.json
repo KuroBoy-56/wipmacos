@@ -1556,6 +1556,7 @@
             "EX_SUB_ALL": "The whole movie and series catalog",
             "EX_SUB_PLATFORM": "Everything from {{p}}, filter by genre or type",
             "EX_SUB_GENRE": "Movies and series: {{g}}",
+            "EX_GENRE_SEARCHING": "Finding more titles on TMDB…",
             "EX_SUB_SEARCH": "Movies and series matching your search",
             "EX_SUB_CAT_MOVIES": "Movies in the {{c}} category",
             "EX_SUB_CAT_SERIES": "Series in the {{c}} category",

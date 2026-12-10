@@ -1556,6 +1556,7 @@
             "EX_SUB_ALL": "Todo el catálogo de películas y series",
             "EX_SUB_PLATFORM": "Todo el contenido de {{p}}, filtra por género o tipo",
             "EX_SUB_GENRE": "Películas y series de {{g}}",
+            "EX_GENRE_SEARCHING": "Buscando más títulos en TMDB…",
             "EX_SUB_SEARCH": "Películas y series que coinciden con tu búsqueda",
             "EX_SUB_CAT_MOVIES": "Películas de la categoría {{c}}",
             "EX_SUB_CAT_SERIES": "Series de la categoría {{c}}",
