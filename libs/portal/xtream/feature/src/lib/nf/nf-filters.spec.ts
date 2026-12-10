@@ -2,6 +2,7 @@ import {
     NF_GENRES,
     NF_PLATFORMS,
     nfAvailable,
+    nfAvailableGenres,
     nfFindTag,
     nfGenreItems,
     nfTagItems,
@@ -136,6 +137,29 @@ describe('Netflix catalog helpers', () => {
             const anime = nfFindTag('anime');
             if (!anime) throw new Error('missing tag');
             expect(nfGenreItems(items, cats, anime).map((i) => i.id)).toEqual([7]);
+        });
+
+        it('Netflix + Terror / Anime: only in the Netflix folder, found by TMDB genres', () => {
+            const terror = nfFindTag('terror');
+            const anime = nfFindTag('anime');
+            if (!terror || !anime) throw new Error('missing tag');
+            const items = [
+                item(1, '1', { title: 'El conjuro' }),
+                item(2, '1', { title: 'Death Note', type: 'series' }),
+                item(3, '1', { title: 'Sin TMDB' }),
+            ];
+            const tmdb: Record<number, string[] | null> = { 1: ['terror', 'suspenso'], 2: ['animacion', 'anime'], 3: null };
+            const byTmdb = (i: NfItem) => tmdb[i.id] ?? null;
+            const netflixWith = (tag: typeof terror, lookup?: typeof byTmdb) =>
+                nfTagItems(nfGenreItems(items, cats, tag, lookup), cats, netflix).map((i) => i.id);
+            // before: the server folder says nothing about the genre
+            expect(netflixWith(terror)).toEqual([]);
+            expect(netflixWith(anime)).toEqual([]);
+            expect(netflixWith(terror, byTmdb)).toEqual([1]);
+            expect(netflixWith(anime, byTmdb)).toEqual([2]);
+            const chips = nfAvailableGenres(NF_GENRES, cats, items, byTmdb).map((t) => t.key);
+            expect(chips).toEqual(expect.arrayContaining(['terror', 'anime', 'suspenso', 'animacion', 'accion', 'drama']));
+            expect(chips).not.toContain('comedia');
         });
 
         it('without genre the platform filter is unchanged', () => {

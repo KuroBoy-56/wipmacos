@@ -349,6 +349,11 @@ export class PanelSyncService {
         return this.client.postJson<T>('kids_rate.php', this.creds(), { items });
     }
 
+    /** Géneros de Explorar según TMDB (api/genres.php, mismo pedido que kids_rate.php). */
+    async genreRate<T>(items: unknown[]): Promise<T | null> {
+        return this.client.postJson<T>('genres.php', this.creds(), { items });
+    }
+
     /** Reloads the snapshot from the panel; false when the panel could not be read. */
     async refresh(userIdObj?: SyncUserCredentials | null): Promise<boolean> {
         return !!(await this.client.getSnapshot(this.creds(userIdObj), true));

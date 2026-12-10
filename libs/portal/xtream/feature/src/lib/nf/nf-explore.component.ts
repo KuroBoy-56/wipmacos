@@ -3,6 +3,7 @@ import {
     Component,
     computed,
     DestroyRef,
+    effect,
     ElementRef,
     inject,
     linkedSignal,
@@ -15,7 +16,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { filter as rxFilter } from 'rxjs';
 import { NfCardComponent } from './nf-card.component';
 import { injectNfCatalog } from './nf-catalog';
-import { PanelBrandingService } from '@iptvnator/services';
+import { GenreRateService, PanelBrandingService } from '@iptvnator/services';
 import { NF_GENRES, NF_PLATFORMS, NfTag, nfAvailable, nfAvailableGenres, nfGenreItems, nfNorm, nfTagItems, nfTitleNorm } from './nf-filters';
 import { NfItem, nfLink, newestFirst, topRated } from './nf-item';
 import { NfNearEndDirective } from './nf-near-end.directive';
@@ -47,6 +48,14 @@ export class NfExploreComponent {
     private readonly route = inject(ActivatedRoute);
     private readonly translate = inject(TranslateService);
     private readonly branding = inject(PanelBrandingService);
+    private readonly genreRate = inject(GenreRateService);
+    /** Géneros de TMDB de un título (api/genres.php), para lo que la categoría del servidor no dice. */
+    private readonly tmdbGenres = computed(() => {
+        this.genreRate.rev();
+        return (i: NfItem) => this.genreRate.genres(i);
+    });
+    /** Se están pidiendo géneros a TMDB con un género elegido: la lista puede crecer. */
+    protected readonly genreSearching = computed(() => !!this.genreTag() && this.genreRate.pending() > 0);
     private readonly filterInput = viewChild<ElementRef<HTMLInputElement>>('filterInput');
     protected readonly catalog = injectNfCatalog([]);
     protected readonly page = PAGE;
@@ -109,11 +118,11 @@ export class NfExploreComponent {
     /** Género por título (no por carpeta): se calcula sobre todo el tipo, antes de la plataforma, y se memoriza. */
     private readonly genreItems = computed<NfItem[]>(() => {
         const tag = this.genreTag();
-        return tag ? nfGenreItems(this.typeItems(), this.typeCategories(), tag) : this.typeItems();
+        return tag ? nfGenreItems(this.typeItems(), this.typeCategories(), tag, this.tmdbGenres()) : this.typeItems();
     });
     /** Los géneros que tienen alguna carpeta en el tipo elegido (y el elegido, aunque no tenga). */
     protected readonly genres = computed(() => {
-        const list = nfAvailableGenres(NF_GENRES, this.typeCategories(), this.typeItems());
+        const list = nfAvailableGenres(NF_GENRES, this.typeCategories(), this.typeItems(), this.tmdbGenres());
         const g = this.genreTag();
         return g && !list.includes(g) ? [...list, g] : list;
     });
@@ -182,6 +191,18 @@ export class NfExploreComponent {
     });
 
     constructor() {
+        // los géneros de TMDB del tipo: primero lo de la plataforma / categoría abierta, después el resto
+        effect(() => {
+            const items = this.typeItems();
+            const platform = this.platformTag();
+            const category = this.category();
+            const first = category
+                ? items.filter((i) => i.categoryId === category.id)
+                : platform
+                  ? nfTagItems(items, this.typeCategories(), platform)
+                  : [];
+            this.genreRate.want([...first, ...items]);
+        });
         // la lupa de la barra o Ctrl+F: el cursor en «Filtrar por título» (también si Explorar ya estaba abierto)
         this.router.events
             .pipe(
