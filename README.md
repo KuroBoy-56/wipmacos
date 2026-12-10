@@ -218,7 +218,7 @@ pnpm install
 pnpm run make:app
 ```
 
-La salida queda en `dist/executables` (`latmpx-tv-1.9.6-win7-<arch>-setup.exe`: x64, ia32 y uno con las dos arquitecturas).
+La salida queda en `dist/executables` (`latmpx-tv-<versión>-win7-<arch>-setup.exe`: x64, ia32 y uno con las dos arquitecturas).
 
 Diferencias con `main`:
 
