@@ -13,7 +13,7 @@ export interface ElectronFetchResponse {
  */
 export function electronFetch(
     url: string,
-    init: { method?: string; headers?: Record<string, string>; body?: string } = {}
+    init: { method?: string; headers?: Record<string, string>; body?: string; signal?: AbortSignal } = {}
 ): Promise<ElectronFetchResponse> {
     return new Promise((resolve, reject) => {
         const request = net.request({ url, method: init.method ?? 'GET' });
@@ -28,6 +28,11 @@ export function electronFetch(
             });
         });
         request.on('error', reject);
+        if (init.signal?.aborted) return reject(new Error('aborted'));
+        init.signal?.addEventListener('abort', () => {
+            request.abort();
+            reject(new Error('aborted'));
+        });
         request.end(init.body);
     });
 }

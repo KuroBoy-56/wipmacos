@@ -480,6 +480,18 @@ count). Every login answer carries `publicDoor` and the renderer copies it
 (`setPanelPublicDoor`), so `panelEndpoint()` / `getPanelApiBase()` (progress,
 tmdb, top10, alerta, images, report) follow the same door. The TLS policy keeps
 the hosting domain (`getPanelDomainApiBase()`) and `mpxplayer.work` strict.
+
+Since 1.9.8 the door is kept across starts (`panel-door.ts`, store key
+`PANEL_DOOR`): an app that last reached the panel through `mpxplayer.work` starts
+there and only tries the hosting domain again after 6 h. Choosing a fixed DNS
+provider in the DNS button also starts on the public door, because a hosting
+blocked by IP (an ISP blocking Hostinger) cannot be reached with any DNS; only
+the Cloudflare door (or a tunnel such as WARP) gets around it. The first door of
+`check_mac` / `fetch_dns` / features waits at most 8 s (`FIRST_DOOR_MS`) before
+the other one is tried (`submit_url` / `auto_demo` keep the long wait). The
+DNS-over-HTTPS servers are given by IP first (`https://1.1.1.1/dns-query`,
+8.8.8.8, 9.9.9.9, 94.140.14.14, 208.67.222.222; NextDNS has no IP template), so
+the DoH server itself does not depend on the blocked system DNS.
 When neither door answers, the distributor step shows the cause in brackets
 (`MPX.PANEL.ERR_CONNECT_NO_ANSWER` «sin respuesta» or
 `MPX.PANEL.ERR_CONNECT_HTTP` «HTTP 503»).
