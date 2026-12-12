@@ -1,4 +1,7 @@
 ignoredBuiltDependencies:
+  # Windows 7: no se compila para el Node de la máquina (Node 22+ exige C++20 y la 9.6 usa C++17);
+  # el postinstall «electron-builder install-app-deps» la arma para Electron 22
+  - better-sqlite3
   - '@parcel/watcher'
   - '@swc/core'
   - esbuild
@@ -7,6 +10,5 @@ ignoredBuiltDependencies:
   - unrs-resolver
 
 onlyBuiltDependencies:
-  - better-sqlite3
   - electron
   - nx

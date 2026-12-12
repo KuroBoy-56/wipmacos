@@ -210,7 +210,7 @@ the host `mpv` executable to the embedded backend by default.
 
 Electron dejó Windows 7, 8 y 8.1 en la versión 23. La rama `windows7` existe solo para el instalador `.exe` (NSIS) de esos sistemas: usa **Electron 22.3** (Chromium 108, Node 16.17). `main` y la Microsoft Store (Windows 10+) no cambian; no compiles la Store desde esta rama.
 
-Compilar el exe en Windows (Node 20+ y pnpm en la máquina que compila; el exe resultante funciona en Windows 7 SP1, 8 y 8.1):
+Compilar el exe en Windows (Node 20+ y pnpm en la máquina que compila; el exe resultante funciona en Windows 7 SP1, 8 y 8.1). `better-sqlite3` 9.6 no se compila para el Node de la máquina (Node 22+ exige C++20 y esa versión usa C++17): está en `ignoredBuiltDependencies` y el `postinstall` (`electron-builder install-app-deps`) la arma solo para Electron 22. Los paquetes de GitHub del lockfile se bajan por https (sin llave SSH):
 
 ```shell
 git checkout windows7
